@@ -1,0 +1,11 @@
+[BUG REPRODUCED] F9 verifier disagrees (agree=false,sev=low): decision=auto_close
+[BUG REPRODUCED] F10 'User amine.b' leaks: anonymized='User amine.b clicked link on <HOST_8b08a05a>'
+[BUG REPRODUCED] F2 p95 < median for n=2: median=3939.5 p95=3810.0
+[BUG REPRODUCED] F26 </alert> not escaped: prompt_contains_raw_breakout=True
+[BUG REPRODUCED] F27 greedy regex parse failure: parsed={'category': 'unknown', 'severity': 'high', 'confidence': 0.0, 'rationale': 'failure -> escalate', '_failed': True}
+[BUG REPRODUCED] F18 floor fires on negation: matches 'no ransomware detected'
+[BUG REPRODUCED] F18 floor misses 'command-and-control': matched=False
+[BUG REPRODUCED] F17 case-folding merges, vault keeps one surface form: mapping={'<HOST_8b08a05a>': 'srv-pay-01'}
+F12 py_for source order: ['".venv-autogen/Scripts/python.exe"', '".venv-autogen/bin/python"']
+CHAIN BROKEN at seq 41
+[BUG REPRODUCED] F29 concurrent audit fork/lock: rows=240/240 chain_ok=False errors=[]
