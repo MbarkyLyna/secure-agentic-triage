@@ -13,8 +13,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
-from conftest import clean_env, make_pipeline
 
+from conftest import clean_env, make_pipeline
 from secure_triage.agents.mock import MockBackend
 from secure_triage.models import Alert
 from secure_triage.reveal import RevealError, reveal

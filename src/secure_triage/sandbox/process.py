@@ -175,13 +175,13 @@ class SandboxedBackend:
         if self._argv_factory is not None:
             return self._argv_factory(role, self.spec, self.tmp), env
         if self.mode == "container":
-            names = [k for k in ("LLM_API_KEY", "LLM_BASE_URL", "TRIAGE_MODEL", "VERIFIER_MODEL") if k in env]
+            names: list[str] = [k for k in ("LLM_API_KEY", "LLM_BASE_URL", "TRIAGE_MODEL", "VERIFIER_MODEL") if k in env]
             kwargs: dict[str, Any] = {}
             if self._image:
                 kwargs["image"] = self._image
             net = self._network or ("none" if self.spec.startswith("mock") else "bridge")
             argv = docker_command(role, self.spec, names, network=net, **kwargs)
-            full_env = {**os.environ, **{k: env[k] for k in names}}
+            full_env: dict[str, str] = {**os.environ, **{k: env[k] for k in names}}
             return argv, full_env
         py = interpreter_for(role, self.settings)
         return [py, "-s", "-m", "secure_triage.agents.worker", "--role", role, "--backend", self.spec], env

@@ -1,10 +1,19 @@
 """Reproduce verified legacy bugs against triage.py @ commit 476b633 (before any fix)."""
-import asyncio, os, sys, tempfile, importlib, math, re, subprocess, json
+import asyncio
+import os
+import re
+import statistics
+import subprocess
+import sys
+import tempfile
+
 from cryptography.fernet import Fernet
+
 os.environ["TRIAGE_KEY"] = Fernet.generate_key().decode()
 os.environ["TRIAGE_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
 sys.path.insert(0, os.path.dirname(__file__))
 import triage as T
+
 
 def show(name, ok, detail):
     print(f"[{'BUG REPRODUCED' if ok else 'not reproduced'}] {name}: {detail}")
@@ -24,8 +33,9 @@ a, m = T.anonymize("User amine.b clicked link on srv-pay-01")
 show("F10 'User amine.b' leaks", "amine.b" in a, f"anonymized={a!r}")
 
 # F2: p95 < median
-lat = sorted([4069.0, 3810.0]); n = len(lat)
-import statistics
+lat = sorted([4069.0, 3810.0])
+n = len(lat)
+
 p95 = lat[int(.95 * (n - 1))]
 show("F2 p95 < median for n=2", p95 < statistics.median(lat), f"median={statistics.median(lat)} p95={p95}")
 
@@ -50,7 +60,8 @@ show("F17 case-folding merges, vault keeps one surface form", len(m) == 1, f"map
 
 # F12: py_for prefers Windows venv on Linux
 sys.path.insert(0, "/home/claude/p/secure-agentic-triage")
-src = open("/home/claude/legacy/triage.py").read()
+with open("/home/claude/legacy/triage.py") as fh:
+    src = fh.read()
 print("F12 py_for source order:", re.findall(r'"\.venv-autogen/[^"]+"', src))
 
 # F29: concurrent audit race (best effort)

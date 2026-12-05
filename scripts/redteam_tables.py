@@ -10,8 +10,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 import audit_scenarios as S  # noqa: E402
 from redteam_lib import run_process_mode  # noqa: E402
-
-from secure_triage.crypto import Crypto, generate_master_key, generate_signing_key, load_master_key, load_public_key, load_signing_key  # noqa: E402
+from secure_triage.crypto import (  # noqa: E402
+    Crypto,
+    generate_master_key,
+    generate_signing_key,
+    load_master_key,
+    load_public_key,
+    load_signing_key,
+)
 
 
 def isolation() -> None:

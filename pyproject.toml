@@ -54,6 +54,11 @@ src = ["src", "eval", "tests"]
 select = ["E", "F", "I", "B", "UP", "SIM", "C4"]
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# UP042: models.py uses (str, Enum) on purpose; str()/format() of StrEnum members differs from (str, Enum) on 3.11+,
+# and JSON/DB serialisation of stored records relies on the current behaviour. Revisit only with a migration test.
+"src/secure_triage/models.py" = ["UP042"]
+
 [tool.mypy]
 strict = true
 python_version = "3.11"

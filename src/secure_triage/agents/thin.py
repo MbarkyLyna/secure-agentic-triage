@@ -66,7 +66,7 @@ class ThinBackend:
             if exc.code == 400 and "response_format" in body:
                 raise _JsonModeRejected(detail) from exc
             raise CallFailure(FailureReason.HTTP, f"{exc.code} {detail}") from exc
-        except (TimeoutError, socket.timeout) as exc:
+        except TimeoutError as exc:
             raise CallFailure(FailureReason.TIMEOUT, str(exc)) from exc
         except urllib.error.URLError as exc:
             if isinstance(exc.reason, TimeoutError | socket.timeout):

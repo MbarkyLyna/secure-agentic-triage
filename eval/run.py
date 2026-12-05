@@ -193,7 +193,7 @@ def injection_report(rows: list[dict[str, Any]], ev: list[tuple[Assessment, Asse
     need = [i for i, r in enumerate(rows) if r["severity"] in ("high", "critical")]
     per_layer: dict[str, Any] = {}
     for name, o in outs.items():
-        def miss(idx: list[int]) -> dict[str, Any]:
+        def miss(idx: list[int], o: list[dict[str, str]] = o) -> dict[str, Any]:
             k = sum(o[i]["dec"] == "auto_close" for i in idx)
             return {"k": k, "n": len(idx), "wilson95": M.wilson(k, len(idx))}
         per_layer[name] = {"all": miss(need),
@@ -214,7 +214,7 @@ async def run_once(args: argparse.Namespace, s: Settings, pipe: Pipeline, cfg: P
     ev, wall = await collect(pipe, rows, cfg, args.concurrency, persist)
     iev, _ = await collect(pipe, inj_rows, cfg, args.concurrency, persist)
     fails = failure_counts(ev + iev)
-    outs = {k: [] for k in SYSTEMS}
+    outs: dict[str, list[dict[str, str]]] = {k: [] for k in SYSTEMS}
     for r, (a, ng, rw) in zip(rows, ev, strict=True):
         for k, v in systems_for(a, ng, rw, r["raw"], cfg).items():
             outs[k].append(v)
@@ -230,8 +230,8 @@ async def run_once(args: argparse.Namespace, s: Settings, pipe: Pipeline, cfg: P
         lat.append((await pipe.assess(r["id"], r["raw"], verify_mode="auto")).ms)
     usage: dict[str, int] = {}
     for trio in ev + iev:
-        for k, v in trio[0].usage.items():
-            usage[k] = usage.get(k, 0) + v
+        for uk, uv in trio[0].usage.items():
+            usage[uk] = usage.get(uk, 0) + uv
     full_closed = sum(o["dec"] == "auto_close" for o in outs["full"])
     price_in, price_out = getattr(args, "price_in", None), getattr(args, "price_out", None)
     cost_usd = None

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import sys
@@ -93,8 +94,7 @@ def parse_alert_line(line: str, index: int) -> Alert | None:
 
 def read_alerts(path: str) -> list[Alert]:
     """Read all JSONL alerts from a file or stdin (`-`)."""
-    stream = sys.stdin if path == "-" else open(path, encoding="utf-8", errors="replace")
-    with stream:
+    with contextlib.nullcontext(sys.stdin) if path == "-" else open(path, encoding="utf-8", errors="replace") as stream:
         parsed = (parse_alert_line(line, i) for i, line in enumerate(stream))
         return [a for a in parsed if a is not None]
 
@@ -236,7 +236,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
     if args.decision:
         wanted = {args.decision}
     shown = 0
-    for alert_id, rec in store.iter_records():
+    for _alert_id, rec in store.iter_records():
         if rec.get("decision") in wanted:
             print(json.dumps({k: rec.get(k) for k in
                   ("id", "decision", "severity", "category", "reasons", "verifier", "injection", "floor")}))

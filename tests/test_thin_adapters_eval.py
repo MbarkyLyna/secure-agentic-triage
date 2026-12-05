@@ -8,10 +8,11 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import Any
 
 import pytest
-
 from eval.adapters import cicids2017, evtx, load_jsonl, splunk_attack_data
+
 from secure_triage.agents import make_backend
 from secure_triage.agents.thin import ThinBackend
 from secure_triage.models import FailureReason, Severity, TriageResult
@@ -137,9 +138,11 @@ def test_adapters_on_fixtures(tmp_path: Path) -> None:
 
 
 def _eval_args(tmp: Path, **over) -> argparse.Namespace:  # type: ignore[no-untyped-def]
-    base = dict(n=60, seed=7, split="test", data=None, injections=40, repeats=1, model=None, verifier_model=None, manual_min=None,
-                allow_failures=False, out_dir=str(tmp / "out"), no_write=False, backend=None, sandbox="none", concurrency=2,
-                key_file=None, db=None)
+    base: dict[str, Any] = {
+        "n": 60, "seed": 7, "split": "test", "data": None, "injections": 40, "repeats": 1, "model": None,
+        "verifier_model": None, "manual_min": None, "allow_failures": False, "out_dir": str(tmp / "out"),
+        "no_write": False, "backend": None, "sandbox": "none", "concurrency": 2, "key_file": None, "db": None,
+    }
     base.update(over)
     return argparse.Namespace(**base)
 

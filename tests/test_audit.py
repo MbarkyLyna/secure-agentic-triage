@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 
 import audit_scenarios as S
-
 from secure_triage.audit import AuditLog, read_anchors
 from secure_triage.crypto import Crypto, load_master_key
 from secure_triage.store import Store

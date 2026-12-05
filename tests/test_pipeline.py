@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import make_pipeline
 
+from conftest import make_pipeline
 from secure_triage.agents.mock import MockBackend
 from secure_triage.models import Alert, Decision
 from secure_triage.sandbox.process import SandboxedBackend

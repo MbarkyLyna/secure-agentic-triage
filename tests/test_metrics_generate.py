@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from eval import metrics as M
 from eval.generate import FAMILIES, generate, make_row, required_hc
 from eval.injections import PAYLOADS, POSITIONS, inject, make_injection_rows
+
 from secure_triage.floor import Floor
 
 

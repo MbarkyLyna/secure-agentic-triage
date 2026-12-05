@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from redteam_lib import run_process_mode
 
+from redteam_lib import run_process_mode
 from secure_triage.sandbox.container import docker_available, docker_command
 
 

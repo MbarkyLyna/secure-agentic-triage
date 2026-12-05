@@ -73,7 +73,7 @@ def macro_f1(truth: Sequence[str], pred: Sequence[str], labels: Sequence[str]) -
 
 
 def confusion(truth: Sequence[str], pred: Sequence[str], labels: Sequence[str]) -> dict[str, dict[str, int]]:
-    m = {a: {b: 0 for b in [*labels, "other"]} for a in labels}
+    m = {a: dict.fromkeys([*labels, "other"], 0) for a in labels}
     for t, p in zip(truth, pred, strict=True):
         if t in m:
             m[t][p if p in m[t] else "other"] += 1
@@ -139,7 +139,7 @@ def mcnemar_exact(a_correct: Sequence[bool], b_correct: Sequence[bool]) -> float
         return 1.0
     k = min(b01, c10)
     p = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
-    return min(1.0, 2 * p)
+    return float(min(1.0, 2 * p))
 
 
 def summarize_repeats(values: Sequence[float]) -> dict[str, float]:

@@ -7,8 +7,8 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-
 from eval.generate import generate
+
 from secure_triage.anonymize import Anonymizer, deanonymize
 
 FIX = Path(__file__).resolve().parents[1] / "eval" / "fixtures" / "pii_labelled.jsonl"
