@@ -188,3 +188,23 @@ def test_cli_local_only_guard(tmp_path: Path) -> None:
     (tmp_path / "in.jsonl").write_text('{"raw":"x"}\n')
     r = cli(["run", "--input", str(tmp_path / "in.jsonl")], env, tmp_path)
     assert r.returncode != 0 and "Refusing" in (r.stderr + r.stdout)
+
+
+def test_cli_run_follow_processes_appended_lines(tmp_path: Path) -> None:
+    env = {"TRIAGE_KEY_FILE": str(tmp_path / "key.bin"), "TRIAGE_DB": str(tmp_path / "triage.db"), "TRIAGE_OUT_DIR": str(tmp_path / "runs")}
+    assert cli(["keygen", "--out", str(tmp_path / "key.bin")], env, tmp_path).returncode == 0
+    inp = tmp_path / "live.jsonl"
+    inp.write_text(json.dumps({"id": "F1", "raw": "EDR: ransomware on srv-1"}) + "\n")
+
+    def append_later() -> None:
+        import time
+
+        time.sleep(1.0)
+        with open(inp, "a") as fh:
+            fh.write(json.dumps({"id": "F2", "raw": "scanner scanned host weekly job"}) + "\n")
+            fh.write('{"id": "F3", "raw": "partial line without newline')  # incomplete: must wait, not crash
+
+    threading.Thread(target=append_later).start()
+    r = cli(["run", "--input", str(inp), "--follow", "--idle-exit", "2.5"], env, tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout.strip().splitlines()[-1])["processed"] == 2

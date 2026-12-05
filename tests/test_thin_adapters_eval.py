@@ -194,7 +194,16 @@ def test_report_renders_banners() -> None:
            "families_in_split": 1, "n_injection": 0, "data_source": "x", "python": "3",
            "runs": [{"systems": {}, "paired": [], "injection": None, "verifier_independence": {}, "unverified_medium_blind_spot": {},
                      "latency_pass": None, "throughput": {"alerts": 1, "concurrency": 1, "wall_s": 1.0, "alerts_per_min": None, "rate_limit_errors": 0},
-                     "token_usage_main_calls": {}, "workload": {"alert_count_reduction": {"k": 0, "n": 1, "wilson95": [0, 1]}, "minutes_saved_lower_bound": None, "manual_min_source": "s"},
+                     "token_usage_main_calls": {}, "cost_usd_main_calls": None, "cost_basis": "unpriced", "workload": {"alert_count_reduction": {"k": 0, "n": 1, "wilson95": [0, 1]}, "minutes_saved_lower_bound": None, "manual_min_source": "s"},
                      "failures": {"alerts_with_failure": 1, "n": 1, "by_reason": {}}}]}
     md = render_markdown(res)
     assert md.startswith("> **MOCK RUN") and "INVALID" in md
+
+
+@pytest.mark.live
+@pytest.mark.skipif(not __import__("os").environ.get("LLM_API_KEY"), reason="needs LLM_API_KEY and network")
+def test_live_one_alert_roundtrip() -> None:
+    """Skipped offline. Run: LLM_API_KEY=... TRIAGE_MODEL=<id> pytest -m live"""
+    be = make_backend("thin")
+    r = asyncio.run(be.triage("5 failed logins for user u1 from 10.0.0.1, then 1 success"))
+    assert r.failure is None, r.failure

@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .metrics import required_n
+
 
 def _ci(d: dict[str, Any]) -> str:
     lo, hi = d["wilson95"]
@@ -56,7 +58,9 @@ def render_markdown(res: dict[str, Any]) -> str:
     if lat:
         L += [f"### Latency (sequential pass, n={lat['n']}): p50 {lat['p50_ms']:.0f} ms, p95 {lat['p95_ms']:.0f} ms, max {lat['max_ms']:.0f} ms", ""]
     L += [f"Throughput pass: {tp['alerts']} alerts at concurrency {tp['concurrency']} in {tp['wall_s']:.1f} s = {_f(tp['alerts_per_min'], 1)} alerts/min; rate-limit errors: {tp['rate_limit_errors']}.", ""]
-    L += [f"Token usage (main triage+verify calls): `{json.dumps(r0['token_usage_main_calls'])}`. Cost: not computed (no price supplied).", ""]
+    L += [f"Token usage (main triage+verify calls): `{json.dumps(r0['token_usage_main_calls'])}`. Cost: {r0['cost_usd_main_calls'] if r0['cost_usd_main_calls'] is not None else 'n/a'} ({r0['cost_basis']}).", ""]
+    req = [required_n(t) for t in (0.05, 0.02, 0.01)]
+    L += ["Required n for a zero-miss result (Wilson 95% upper bound / rule of three): " + "; ".join(f"<= {r['target_upper']:.0%}: n={r['n_wilson']} / {r['n_rule_of_three']}" for r in req) + f". This run had {res['high_critical_rows']} high/critical rows.", ""]
     w = r0["workload"]
     L += [f"Alert-count reduction (full system): {_ci(w['alert_count_reduction'])}. Minutes saved: {w['minutes_saved_lower_bound'] if w['minutes_saved_lower_bound'] is not None else 'not claimed'} ({w['manual_min_source']}).", ""]
     f = r0["failures"]
@@ -69,5 +73,20 @@ def render_markdown(res: dict[str, Any]) -> str:
     return "\n".join(L)
 
 
+START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
+
+
+def update_document(doc: Path, result_json: Path) -> None:
+    """Replace the generated block of `doc` (between RESULTS markers) with the rendered run."""
+    text = doc.read_text(encoding="utf-8")
+    head, _, rest = text.partition(START)
+    _, _, tail = rest.partition(END)
+    body = render_markdown(json.loads(result_json.read_text()))
+    doc.write_text(f"{head}{START}\n{body}\n{END}{tail}", encoding="utf-8")
+
+
 if __name__ == "__main__":
-    print(render_markdown(json.loads(Path(sys.argv[1]).read_text())))
+    if len(sys.argv) == 4 and sys.argv[2] == "--update":
+        update_document(Path(sys.argv[3]), Path(sys.argv[1]))
+    else:
+        print(render_markdown(json.loads(Path(sys.argv[1]).read_text())))

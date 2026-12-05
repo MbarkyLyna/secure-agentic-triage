@@ -83,17 +83,49 @@ def make_agents(args: argparse.Namespace, s: Settings) -> AgentBackend:
     return SandboxedBackend(spec, s, concurrency=args.concurrency, mode=args.sandbox)
 
 
+def parse_alert_line(line: str, index: int) -> Alert | None:
+    """One JSONL line -> Alert ({"id"?: str, "raw": str}); blank lines give None."""
+    if not line.strip():
+        return None
+    d = json.loads(line)
+    return Alert(str(d.get("id", f"L{index:06d}")), str(d["raw"]), d.get("truth"))
+
+
 def read_alerts(path: str) -> list[Alert]:
-    """Read JSONL alerts: {"id"?: str, "raw": str}. Missing ids are derived from the line number."""
-    alerts: list[Alert] = []
+    """Read all JSONL alerts from a file or stdin (`-`)."""
     stream = sys.stdin if path == "-" else open(path, encoding="utf-8", errors="replace")
     with stream:
-        for i, line in enumerate(stream):
-            if not line.strip():
-                continue
-            d = json.loads(line)
-            alerts.append(Alert(str(d.get("id", f"L{i:06d}")), str(d["raw"]), d.get("truth")))
-    return alerts
+        parsed = (parse_alert_line(line, i) for i, line in enumerate(stream))
+        return [a for a in parsed if a is not None]
+
+
+async def follow_alerts(path: str, pipe: Pipeline, concurrency: int, idle_exit: float | None) -> list[dict[str, Any]]:
+    """Tail a JSONL file, processing complete new lines until interrupted (or idle for `idle_exit` s)."""
+    results: list[dict[str, Any]] = []
+    pos, index, idle = 0, 0, 0.0
+    try:
+        while True:
+            with open(path, "rb") as fh:
+                fh.seek(pos)
+                chunk = fh.read()
+            cut = chunk.rfind(b"\n") + 1  # only complete lines
+            batch: list[Alert] = []
+            for line in chunk[:cut].decode("utf-8", errors="replace").splitlines():
+                alert = parse_alert_line(line, index)
+                index += 1
+                if alert is not None:
+                    batch.append(alert)
+            pos += cut
+            if batch:
+                idle = 0.0
+                results += await pipe.run(batch, concurrency)
+            else:
+                await asyncio.sleep(0.2)
+                idle += 0.2
+                if idle_exit is not None and idle >= idle_exit:
+                    return results
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        return results  # graceful shutdown: in-flight work was awaited above, backends close in the caller
 
 
 # ---------------- commands ----------------
@@ -115,7 +147,12 @@ async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
     cfg = PolicyConfig(s.confidence_threshold, s.audit_sample_rate, s.sample_seed)
     pipe = Pipeline(backend, store, audit, Floor(s.floor_config), cfg, s.max_alert_chars, _build_sink(args, s))
     try:
-        results = await pipe.run(read_alerts(args.input), args.concurrency)
+        if args.follow:
+            if args.input == "-":
+                raise SystemExit("--follow needs a file path, not stdin")
+            results = await follow_alerts(args.input, pipe, args.concurrency, args.idle_exit)
+        else:
+            results = await pipe.run(read_alerts(args.input), args.concurrency)
     finally:
         await backend.close()
     counts: dict[str, int] = {}
@@ -257,6 +294,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--input", required=True, help="JSONL path or - for stdin")
     r.add_argument("--webhook")
     r.add_argument("--stdout-sink", action="store_true")
+    r.add_argument("--follow", action="store_true", help="keep tailing the input file for new lines (Ctrl-C to stop)")
+    r.add_argument("--idle-exit", type=float, default=None, help="with --follow: exit after N idle seconds (for scripts/tests)")
     common(r)
     r.set_defaults(fn=cmd_run)
 
@@ -271,6 +310,8 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--verifier-model")
     e.add_argument("--manual-min", type=float, default=None, help="YOUR measured manual minutes per alert (never defaulted)")
     e.add_argument("--allow-failures", action="store_true")
+    e.add_argument("--price-in", type=float, default=None, help="USD per 1M prompt tokens (omit for free-tier/unpriced)")
+    e.add_argument("--price-out", type=float, default=None, help="USD per 1M completion tokens")
     e.add_argument("--out-dir", default="results")
     e.add_argument("--no-write", action="store_true")
     common(e)

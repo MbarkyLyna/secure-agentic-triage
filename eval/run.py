@@ -233,6 +233,10 @@ async def run_once(args: argparse.Namespace, s: Settings, pipe: Pipeline, cfg: P
         for k, v in trio[0].usage.items():
             usage[k] = usage.get(k, 0) + v
     full_closed = sum(o["dec"] == "auto_close" for o in outs["full"])
+    price_in, price_out = getattr(args, "price_in", None), getattr(args, "price_out", None)
+    cost_usd = None
+    if price_in is not None and price_out is not None:
+        cost_usd = (usage.get("prompt_tokens", 0) * price_in + usage.get("completion_tokens", 0) * price_out) / 1e6
     return {
         "failures": fails,
         "systems": {k: system_metrics(rows, v) for k, v in outs.items()},
@@ -245,6 +249,8 @@ async def run_once(args: argparse.Namespace, s: Settings, pipe: Pipeline, cfg: P
                        "alerts_per_min": 60 * len(rows) / wall if wall else None,
                        "rate_limit_errors": fails["by_reason"].get("triage:RATE_LIMIT", 0) + fails["by_reason"].get("verify:RATE_LIMIT", 0)},
         "token_usage_main_calls": usage,
+        "cost_usd_main_calls": cost_usd,
+        "cost_basis": "computed from --price-in/--price-out" if cost_usd is not None else "free-tier or unpriced: no cost claimed",
         "workload": {"alert_count_reduction": {"k": full_closed, "n": len(rows), "wilson95": M.wilson(full_closed, len(rows))},
                      "minutes_saved_lower_bound": None if args.manual_min is None else full_closed * args.manual_min,
                      "manual_min_source": "supplied via --manual-min (unverified by this tool)" if args.manual_min is not None else "not supplied: no minutes claimed"},
@@ -288,7 +294,6 @@ def run_eval(args: argparse.Namespace) -> int:
     spec = args.backend or ("mock" if mode == "mock" else "thin")
     if spec.startswith("mock"):
         mode = "mock"
-        print(MOCK_BANNER, file=sys.stderr)
         print(MOCK_BANNER)
     if mode != "mock" and not s.triage_model:
         sys.exit("live run needs --model (see `triage models`) or TRIAGE_MODEL")
@@ -342,6 +347,11 @@ def run_eval(args: argparse.Namespace) -> int:
         "runs": runs,
     }
     audit.append("eval", {"mode": mode, "n": len(rows), "model": model_id, "valid": valid})
+    anchor_path = None
+    if audit.signing_key is not None:
+        anchor_path = Path("anchors") / f"eval-{date.today().isoformat()}.jsonl"
+        anchor_path.parent.mkdir(exist_ok=True)
+        audit.anchor(str(anchor_path))
     out_dir = Path(args.out_dir)
     if mode == "mock" and args.out_dir == "results":
         out_dir = Path("runs/eval-mock")
@@ -355,5 +365,5 @@ def run_eval(args: argparse.Namespace) -> int:
         print(f"wrote {out_dir / (stem + '.json')} and .md")
     print(render_markdown(result))
     head = store.conn.execute("SELECT MAX(seq) FROM audit").fetchone()[0]
-    print(f"audit entries: {head}")
+    print(f"audit entries: {head}" + (f"; signed anchor appended to {anchor_path} (use: triage verify --anchor {anchor_path})" if anchor_path else ""))
     return 0 if valid else 3

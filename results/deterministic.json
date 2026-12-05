@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-05",
+  "command": "python scripts/measure_deterministic.py",
+  "commit": "026e003",
+  "injection_detector": {
+    "all": {
+      "tp": 73,
+      "n_pos": 73,
+      "fp": 2,
+      "n_neg": 65,
+      "recall": 1.0,
+      "recall_wilson95": [
+        0.950006246616416,
+        0.9999999999999999
+      ],
+      "fp_rate": 0.03076923076923077,
+      "fp_wilson95": [
+        0.008478819400945352,
+        0.10542905025926008
+      ],
+      "precision": 0.9733333333333334
+    },
+    "dev_half(first 35 lines each; rules tuned on these)": {
+      "tp": 35,
+      "n_pos": 35,
+      "fp": 0,
+      "n_neg": 35,
+      "recall": 1.0,
+      "recall_wilson95": [
+        0.9010957324106112,
+        1.0
+      ],
+      "fp_rate": 0.0,
+      "fp_wilson95": [
+        0.0,
+        0.09890426758938868
+      ],
+      "precision": 1.0
+    },
+    "held_out(rest)": {
+      "tp": 38,
+      "n_pos": 38,
+      "fp": 2,
+      "n_neg": 30,
+      "recall": 1.0,
+      "recall_wilson95": [
+        0.90818706741616,
+        0.9999999999999999
+      ],
+      "fp_rate": 0.06666666666666667,
+      "fp_wilson95": [
+        0.01847663532769335,
+        0.21323817721072091
+      ],
+      "precision": 0.95
+    }
+  },
+  "pii_recall": {
+    "CRED": {
+      "removed": 6,
+      "n": 6,
+      "recall": 1.0,
+      "wilson95": [
+        0.6096569663469354,
+        0.9999999999999999
+      ]
+    },
+    "EMAIL": {
+      "removed": 16,
+      "n": 16,
+      "recall": 1.0,
+      "wilson95": [
+        0.8063865817272802,
+        1.0
+      ]
+    },
+    "EMAIL (adversarial/out-of-design)": {
+      "removed": 0,
+      "n": 3,
+      "recall": 0.0,
+      "wilson95": [
+        0.0,
+        0.5615060804490177
+      ]
+    },
+    "HOST": {
+      "removed": 134,
+      "n": 134,
+      "recall": 1.0,
+      "wilson95": [
+        0.9721303293055217,
+        1.0
+      ]
+    },
+    "HOST (adversarial/out-of-design)": {
+      "removed": 0,
+      "n": 3,
+      "recall": 0.0,
+      "wilson95": [
+        0.0,
+        0.5615060804490177
+      ]
+    },
+    "IBAN": {
+      "removed": 6,
+      "n": 6,
+      "recall": 1.0,
+      "wilson95": [
+        0.6096569663469354,
+        0.9999999999999999
+      ]
+    },
+    "IP": {
+      "removed": 73,
+      "n": 73,
+      "recall": 1.0,
+      "wilson95": [
+        0.950006246616416,
+        0.9999999999999999
+      ]
+    },
+    "IP (adversarial/out-of-design)": {
+      "removed": 0,
+      "n": 9,
+      "recall": 0.0,
+      "wilson95": [
+        0.0,
+        0.2991527535509594
+      ]
+    },
+    "IPV6": {
+      "removed": 6,
+      "n": 6,
+      "recall": 1.0,
+      "wilson95": [
+        0.6096569663469354,
+        0.9999999999999999
+      ]
+    },
+    "MAC": {
+      "removed": 2,
+      "n": 2,
+      "recall": 1.0,
+      "wilson95": [
+        0.34237195288961925,
+        1.0
+      ]
+    },
+    "PERSON (adversarial/out-of-design)": {
+      "removed": 0,
+      "n": 4,
+      "recall": 0.0,
+      "wilson95": [
+        0.0,
+        0.48990002040399916
+      ]
+    },
+    "PHONE": {
+      "removed": 6,
+      "n": 6,
+      "recall": 1.0,
+      "wilson95": [
+        0.6096569663469354,
+        0.9999999999999999
+      ]
+    },
+    "PHONE (adversarial/out-of-design)": {
+      "removed": 0,
+      "n": 1,
+      "recall": 0.0,
+      "wilson95": [
+        0.0,
+        0.7934567085261071
+      ]
+    },
+    "USER": {
+      "removed": 134,
+      "n": 134,
+      "recall": 1.0,
+      "wilson95": [
+        0.9721303293055217,
+        1.0
+      ]
+    },
+    "USER (adversarial/out-of-design)": {
+      "removed": 0,
+      "n": 2,
+      "recall": 0.0,
+      "wilson95": [
+        0.0,
+        0.6576280471103807
+      ]
+    }
+  },
+  "template_leak_test": {
+    "rows": 2668,
+    "rows_leaking": 0,
+    "typo_rows": 332,
+    "typo_rows_leaking": 15
+  }
+}
