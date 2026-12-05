@@ -10,7 +10,7 @@ from typing import Any
 
 from . import injection as inj
 from .agents.base import AgentBackend
-from .anonymize import Anonymizer
+from .anonymize import Anonymizer, truncate_anonymized
 from .audit import AuditLog
 from .crypto import epoch_for
 from .floor import Floor, FloorResult
@@ -115,14 +115,14 @@ class Pipeline:
         """
         t0 = time.perf_counter()
         text, oversize = sanitize_input(raw, self.max_raw_chars)  # detectors see everything up to the raw cap (B2.4)
-        model_text, _ = sanitize_input(text, self.max_chars)
         report = inj.detect(text)
         floor = self.floor.evaluate(text)
         if anonymize:
-            anon, vault = await asyncio.to_thread(self.anonymizer().anonymize, model_text)  # keep the loop free (B2.3)
+            full, full_vault = await asyncio.to_thread(self.anonymizer().anonymize, text)  # keep the loop free (B2.3)
         else:
-            anon, vault = model_text, {}
-        was_truncated = oversize or len(text) > self.max_chars
+            full, full_vault = text, {}
+        anon, vault, cut = truncate_anonymized(full, full_vault, self.max_chars)  # B3: cut after pseudonymization
+        was_truncated = oversize or cut
         if not text.strip():
             return self._empty(alert_id, report, floor, t0)
         triage = await self.backend.triage(anon, guard=guard)
@@ -238,7 +238,7 @@ class Pipeline:
             "truncated": a.truncated,
         }
         with self.store.txn():
-            self.store.save_decision(alert_id, record, a.vault)
+            self.store.save_decision(alert_id, record, {"v": 2, "map": a.vault})  # vault v2 (B7)
             self.audit.append("triage", audit_payload)
         if self.sink is not None and not self.shadow:  # shadow mode: nothing leaves that could trigger action
             self.sink.emit({k: v for k, v in record.items() if k != "alert"})

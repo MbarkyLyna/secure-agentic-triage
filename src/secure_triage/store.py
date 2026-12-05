@@ -117,7 +117,7 @@ class Store:
 
     # ---- records / vault ----
     def save_decision(
-        self, alert_id: str, record: dict[str, Any], vault: dict[str, list[str]], ts: float | None = None
+        self, alert_id: str, record: dict[str, Any], vault: dict[str, Any], ts: float | None = None
     ) -> str:
         """Encrypt and upsert the record + vault under the current epoch key. Returns epoch id."""
         now = time.time() if ts is None else ts
@@ -149,8 +149,9 @@ class Store:
         result: dict[str, Any] = self._read("records", alert_id)
         return result
 
-    def get_vault(self, alert_id: str) -> dict[str, list[str]]:
-        result: dict[str, list[str]] = self._read("vault", alert_id)
+    def get_vault(self, alert_id: str) -> dict[str, Any]:
+        """v2 vaults are `{"v": 2, "map": {token: [original per occurrence]}}`; v1 are `{token: [distinct forms]}`."""
+        result: dict[str, Any] = self._read("vault", alert_id)
         return result
 
     def iter_records(self) -> Iterator[tuple[str, dict[str, Any]]]:

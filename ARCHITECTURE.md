@@ -118,3 +118,7 @@ and downgrades `response_format` per call only (never stored on the instance).
 * **Category-aware auto-close (H1):** only `TRIAGE_AUTOCLOSE_CATEGORIES` (default `benign,reconnaissance,brute_force,policy_violation`) can auto-close; anything else gets `category_not_autoclosable`.
 * **Config validation (B6):** out-of-range or non-numeric values raise `ConfigError` (message names the variable and value, exit 2); a confidence threshold below 0.5 warns.
 * **`reveal` access control:** `TRIAGE_REVEAL_ALLOWLIST` names a 0600 file (owned by the caller) with one OS username per line; the OS user must be listed. Refusals are audited as `reveal_denied`; granted reveals record `os_user`. This is access control by OS account, not authentication.
+
+## Pseudonymization order and the vault (B3, B7)
+
+The full (raw-capped) text is anonymized first; the anonymized text is then cut at the last whitespace at or before `TRIAGE_MAX_ALERT_CHARS` and never inside a `<KIND_hex>` token. Only vault entries that survive in the kept text are stored. Vault v2 is `{"v": 2, "map": {token: [original of every occurrence, in order]}}` so `reveal` restores the text exactly (tokens are case-folded for correlation, originals are not). v1 vaults (distinct forms, first form wins) are still read unchanged.

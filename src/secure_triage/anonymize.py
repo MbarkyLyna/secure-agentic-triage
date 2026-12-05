@@ -177,15 +177,17 @@ class Anonymizer:
         return chosen
 
     def anonymize(self, text: str) -> tuple[str, dict[str, list[str]]]:
-        """Return (anonymized text, vault mapping token -> list of original surface forms)."""
+        """Return (anonymized text, vault: token -> the original of EVERY occurrence, in order of appearance).
+
+        B7: tokens are case-folded (so correlation works), but the vault keeps each occurrence's own surface form so
+        `deanonymize` restores the text exactly.
+        """
         out: list[str] = []
         vault: dict[str, list[str]] = {}
         pos = 0
         for s, e, kind in self.spans(text):
             tok = self._token(kind, text[s:e])
-            forms = vault.setdefault(tok, [])
-            if text[s:e] not in forms:
-                forms.append(text[s:e])
+            vault.setdefault(tok, []).append(text[s:e])
             out.append(text[pos:s])
             out.append(tok)
             pos = e
@@ -193,11 +195,51 @@ class Anonymizer:
         return "".join(out), vault
 
 
+TOKEN_RE = re.compile(r"<[A-Z0-9]+_[0-9a-f]+>")
+
+
 def deanonymize(text: str, vault: dict[str, list[str]]) -> str:
-    """Replace each token with its first recorded surface form (used by `reveal`)."""
+    """Restore the text exactly: the n-th occurrence of a token gets the n-th recorded original (vault v2, B7)."""
+    seen: dict[str, int] = {}
+
+    def back(m: re.Match[str]) -> str:
+        tok = m.group(0)
+        forms = vault.get(tok)
+        if not forms:
+            return tok
+        n = seen.get(tok, 0)
+        seen[tok] = n + 1
+        return forms[n] if n < len(forms) else forms[-1]
+
+    return TOKEN_RE.sub(back, text)
+
+
+def deanonymize_v1(text: str, vault: dict[str, list[str]]) -> str:
+    """Legacy vaults (distinct surface forms only): every token gets its first recorded form. Kept for old records."""
+    return TOKEN_RE.sub(lambda m: vault[m.group(0)][0] if vault.get(m.group(0)) else m.group(0), text)
+
+
+def truncate_anonymized(anon: str, vault: dict[str, list[str]], cap: int) -> tuple[str, dict[str, list[str]], bool]:
+    """B3: cut AFTER pseudonymization, at the last whitespace at or before `cap`, never inside a `<KIND_hex>` token.
+
+    Returns (kept text, vault restricted to the occurrences that survive, truncated?).
+    """
+    if len(anon) <= cap:
+        return anon, vault, False
+    cut = max(anon.rfind(" ", 0, cap + 1), anon.rfind("\n", 0, cap + 1), anon.rfind("\t", 0, cap + 1))
+    if cut <= 0:  # no whitespace in the window: cut at the cap but back off to the start of a token we would split
+        cut = cap
+        for m in TOKEN_RE.finditer(anon, max(0, cap - 64), cap + 64):
+            if m.start() < cut < m.end():
+                cut = m.start()
+                break
+    kept = anon[:cut].rstrip()
+    new_vault: dict[str, list[str]] = {}
     for tok, forms in vault.items():
-        text = text.replace(tok, forms[0])
-    return text
+        n = kept.count(tok)
+        if n:
+            new_vault[tok] = forms[:n]
+    return kept, new_vault, True
 
 
 def _load_ner() -> Callable[[str], list[tuple[int, int, str]]]:

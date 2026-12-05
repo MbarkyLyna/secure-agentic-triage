@@ -8,7 +8,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
-from .anonymize import deanonymize
+from .anonymize import deanonymize, deanonymize_v1
 from .audit import AuditLog
 from .crypto import DecryptError
 from .store import Store
@@ -81,4 +81,9 @@ def reveal(
     except DecryptError as exc:
         audit.append("reveal_failed", {"id": alert_id, "actor": who, "why": "epoch key destroyed"})
         raise RevealError(f"{alert_id}: epoch key destroyed; identities are no longer recoverable") from exc
-    return Revealed(alert_id, deanonymize(str(record.get("alert", "")), vault), who)
+    alert_text = str(record.get("alert", ""))
+    if isinstance(vault, dict) and vault.get("v") == 2:  # B7: per-occurrence originals, exact restore
+        text = deanonymize(alert_text, vault["map"])
+    else:  # legacy v1 vault: distinct forms, first form wins (unchanged behaviour)
+        text = deanonymize_v1(alert_text, vault)
+    return Revealed(alert_id, text, who)
