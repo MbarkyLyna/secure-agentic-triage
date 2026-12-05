@@ -70,6 +70,8 @@ source = ["secure_triage"]
 omit = ["*/agents/crewai_backend.py", "*/agents/autogen_backend.py"]
 parallel = true
 concurrency = ["multiprocessing", "thread"]
+# measure worker subprocesses too (coverage >= 7.10); without this agents/worker.py read 0 %
+patch = ["subprocess"]
 
 [tool.coverage.report]
 fail_under = 85

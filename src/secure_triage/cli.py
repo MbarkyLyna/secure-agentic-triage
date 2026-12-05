@@ -376,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.fn(args))
-    except (KeyError_, StoreError) as exc:
+    except (KeyError_, StoreError, FileExistsError) as exc:  # FileExistsError: keygen without --force
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
