@@ -25,7 +25,8 @@ def make_backend(spec: str, role_model: str | None = None) -> AgentBackend:
     if name == "thin":
         from .thin import ThinBackend
 
-        return ThinBackend(base, key, tri, ver)
+        call_timeout = float(os.environ.get("TRIAGE_CALL_TIMEOUT", "120"))
+        return ThinBackend(base, key, tri, ver, deadline_s=max(5.0, call_timeout - 10.0))
     if name == "crewai":
         from .crewai_backend import CrewAIBackend
 

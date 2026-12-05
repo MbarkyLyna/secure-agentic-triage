@@ -16,6 +16,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Protocol
 
+from .netutil import RedirectRefused, open_url, validate_url
+
 
 class Sink(Protocol):
     def emit(self, record: dict[str, Any]) -> None: ...
@@ -55,7 +57,7 @@ class WebhookSink:
         backoff_s: float = 0.5,
         timeout_s: float = 10.0,
     ) -> None:
-        self.url, self.secret, self.dead_letter = url, secret, Path(dead_letter)
+        self.url, self.secret, self.dead_letter = validate_url(url, "--webhook"), secret, Path(dead_letter)
         self.retries, self.backoff_s, self.timeout_s = retries, backoff_s, timeout_s
         self.dead_letter.parent.mkdir(parents=True, exist_ok=True)
 
@@ -69,10 +71,13 @@ class WebhookSink:
         for attempt in range(self.retries + 1):
             try:
                 req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
-                with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                with open_url(req, self.timeout_s) as resp:
                     if 200 <= resp.status < 300:
                         return
                     last = f"status {resp.status}"
+            except RedirectRefused as exc:
+                last = str(exc)
+                break  # a redirect will not change on retry
             except (urllib.error.URLError, OSError) as exc:
                 last = str(exc)
             if attempt < self.retries:

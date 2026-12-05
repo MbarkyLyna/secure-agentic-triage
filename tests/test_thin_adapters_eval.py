@@ -100,7 +100,9 @@ def test_thin_json_mode_fallback_on_400() -> None:
     be = thin(url)
     r = asyncio.run(be.triage("a"))
     srv.shutdown()
-    assert r.failure is None and "response_format" not in log[1] and be.json_mode is False
+    assert (
+        r.failure is None and "response_format" not in log[1] and be.json_mode is True
+    )  # B5b: downgrade is per call, never stored on the instance
 
 
 def test_thin_timeout_reason() -> None:

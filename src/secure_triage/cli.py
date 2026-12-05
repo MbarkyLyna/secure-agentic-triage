@@ -33,6 +33,7 @@ from .crypto import (
 )
 from .floor import Floor
 from .models import Alert, Decision
+from .netutil import ConfigError, open_url, read_capped, validate_url
 from .pipeline import Pipeline
 from .policy import PolicyConfig
 from .reveal import RevealError, reveal
@@ -47,6 +48,7 @@ MOCK_BANNER = "!! MOCK MODE: a deterministic keyword fake stands in for the LLM.
 
 def _settings(args: argparse.Namespace) -> Settings:
     s = Settings()
+    validate_url(s.llm_base_url, "LLM_BASE_URL")
     if getattr(args, "key_file", None):
         s.key_file = Path(args.key_file)
     if getattr(args, "db", None):
@@ -343,8 +345,8 @@ def cmd_models(args: argparse.Namespace) -> int:
     base = s.llm_base_url.rstrip("/")
     req = urllib.request.Request(base + "/models")
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data: dict[str, Any] = json.load(resp)
+        with open_url(req, 30) as resp:
+            data: dict[str, Any] = json.loads(read_capped(resp))
     except (urllib.error.URLError, OSError, ValueError) as exc:
         print(f"cannot list models: {exc}", file=sys.stderr)
         return 1
@@ -455,7 +457,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.fn(args))
-    except (KeyError_, StoreError, FileExistsError) as exc:  # FileExistsError: keygen without --force
+    except (KeyError_, StoreError, FileExistsError, ConfigError) as exc:  # FileExistsError: keygen without --force
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

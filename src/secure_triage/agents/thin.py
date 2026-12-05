@@ -4,27 +4,104 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import socket
 import time
 import urllib.error
 import urllib.request
-from typing import Any
+from collections.abc import Callable
+from typing import Any, Protocol
 
 from ..models import FailureReason, TriageResult, VerifyResult
+from ..netutil import RedirectRefused, ResponseTooLarge, open_url, read_capped, validate_url
 from ..parsing import parse_triage, parse_verify
 from ..prompts import triage_prompt, verify_prompt
 
+RETRYABLE_STATUS = frozenset({408, 425, 429, 500, 502, 503, 504})
+RETRY_AFTER_CAP_S = 60.0
+BACKOFF_CAP_S = 60.0
+MIN_ATTEMPT_S = 1.0  # do not start a retry that cannot plausibly finish inside the deadline
+
 
 class CallFailure(Exception):
-    """An HTTP-level failure with a reason."""
+    """An HTTP-level failure with a reason. `retryable` says whether another attempt can help."""
 
-    def __init__(self, reason: FailureReason, detail: str = "") -> None:
+    def __init__(
+        self, reason: FailureReason, detail: str = "", *, retryable: bool = False, retry_after: float | None = None
+    ) -> None:
         super().__init__(f"{reason.value}: {detail}")
         self.reason = reason
+        self.retryable = retryable
+        self.retry_after = retry_after
+
+
+class _JsonModeRejected(Exception):
+    pass
+
+
+class Transport(Protocol):
+    """One chat-completions round trip. Raises CallFailure (or _JsonModeRejected) on any failure."""
+
+    def post(self, body: dict[str, Any], timeout_s: float) -> dict[str, Any]: ...
+
+
+def _retry_after(headers: Any) -> float | None:
+    raw = headers.get("Retry-After") if headers is not None else None
+    try:
+        return max(0.0, float(raw)) if raw is not None else None  # seconds form only
+    except (TypeError, ValueError):
+        return None
+
+
+class UrllibTransport:
+    """HTTPS/loopback-HTTP POST to `<base_url>/chat/completions`: no redirects, capped response, classified failures."""
+
+    def __init__(self, base_url: str, api_key: str) -> None:
+        self.base_url = validate_url(base_url.rstrip("/"), "LLM_BASE_URL")
+        self.api_key = api_key
+
+    def post(self, body: dict[str, Any], timeout_s: float) -> dict[str, Any]:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        req = urllib.request.Request(
+            self.base_url + "/chat/completions", data=json.dumps(body).encode(), headers=headers
+        )
+        try:
+            with open_url(req, timeout_s) as resp:
+                parsed: dict[str, Any] = json.loads(read_capped(resp))
+                return parsed
+        except RedirectRefused as exc:
+            raise CallFailure(FailureReason.HTTP, "redirect refused") from exc
+        except urllib.error.HTTPError as exc:
+            detail = exc.read(300).decode(errors="replace")
+            if (
+                exc.code == 400
+                and "response_format" in body
+                and ("response_format" in detail or "json" in detail.lower())
+            ):
+                raise _JsonModeRejected(detail) from exc
+            reason = FailureReason.RATE_LIMIT if exc.code == 429 else FailureReason.HTTP
+            raise CallFailure(
+                reason,
+                f"{exc.code} {detail}",
+                retryable=exc.code in RETRYABLE_STATUS,
+                retry_after=_retry_after(exc.headers),
+            ) from exc
+        except TimeoutError as exc:
+            raise CallFailure(FailureReason.TIMEOUT, str(exc), retryable=True) from exc
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError | socket.timeout):
+                raise CallFailure(FailureReason.TIMEOUT, str(exc), retryable=True) from exc
+            raise CallFailure(FailureReason.HTTP, str(exc.reason), retryable=True) from exc  # connection error
+        except ResponseTooLarge as exc:
+            raise CallFailure(FailureReason.HTTP, str(exc)) from exc
+        except (ValueError, OSError) as exc:
+            raise CallFailure(FailureReason.HTTP, str(exc)) from exc
 
 
 class ThinBackend:
-    """Two single-shot prompts against a chat-completions endpoint, with retry/backoff."""
+    """Two single-shot prompts against a chat-completions endpoint, with bounded retry/backoff."""
 
     def __init__(
         self,
@@ -37,8 +114,10 @@ class ThinBackend:
         backoff_s: float = 1.5,
         max_tokens: int = 2048,
         json_mode: bool = True,
+        deadline_s: float | None = None,
+        transport: Transport | None = None,
     ) -> None:
-        self.base_url = base_url.rstrip("/")
+        self.base_url = validate_url(base_url.rstrip("/"), "LLM_BASE_URL")
         self.api_key = api_key
         self.triage_model = triage_model
         self.verifier_model = verifier_model or triage_model
@@ -46,34 +125,12 @@ class ThinBackend:
         self.max_retries = max_retries
         self.backoff_s = backoff_s
         self.max_tokens = max_tokens
-        self.json_mode = json_mode
-
-    def _post(self, body: dict[str, Any]) -> dict[str, Any]:
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = "Bearer " + self.api_key
-        req = urllib.request.Request(
-            self.base_url + "/chat/completions", data=json.dumps(body).encode(), headers=headers
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-                parsed: dict[str, Any] = json.load(resp)
-                return parsed
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode(errors="replace")[:300]
-            if exc.code == 429:
-                raise CallFailure(FailureReason.RATE_LIMIT, detail) from exc
-            if exc.code == 400 and "response_format" in body:
-                raise _JsonModeRejected(detail) from exc
-            raise CallFailure(FailureReason.HTTP, f"{exc.code} {detail}") from exc
-        except TimeoutError as exc:
-            raise CallFailure(FailureReason.TIMEOUT, str(exc)) from exc
-        except urllib.error.URLError as exc:
-            if isinstance(exc.reason, TimeoutError | socket.timeout):
-                raise CallFailure(FailureReason.TIMEOUT, str(exc)) from exc
-            raise CallFailure(FailureReason.HTTP, str(exc.reason)) from exc
-        except (ValueError, OSError) as exc:
-            raise CallFailure(FailureReason.HTTP, str(exc)) from exc
+        self.json_mode = json_mode  # never mutated by a failing call (B5b)
+        self.deadline_s = deadline_s  # total wall-clock budget per call; keep it below the worker timeout (B5c)
+        self.transport: Transport = transport or UrllibTransport(self.base_url, api_key)
+        self._sleep: Callable[[float], None] = time.sleep
+        self._rand: Callable[[], float] = random.random
+        self._clock: Callable[[], float] = time.monotonic
 
     def _chat_blocking(self, model: str, prompt: str) -> tuple[str, dict[str, int]]:
         body: dict[str, Any] = {
@@ -83,24 +140,30 @@ class ThinBackend:
             "max_tokens": self.max_tokens,
         }
         if self.json_mode:
-            body["response_format"] = {"type": "json_object"}
-        last: CallFailure | None = None
-        for attempt in range(self.max_retries + 1):
+            body["response_format"] = {"type": "json_object"}  # downgraded for THIS call only if rejected
+        deadline = None if self.deadline_s is None else self._clock() + self.deadline_s
+        attempt = 0
+        while True:
+            timeout = self.timeout_s
+            if deadline is not None:
+                timeout = max(0.5, min(self.timeout_s, deadline - self._clock()))
             try:
-                data = self._post(body)
-                return _extract(data)
-            except _JsonModeRejected:
-                body.pop("response_format", None)
-                self.json_mode = False
+                return _extract(self.transport.post(body, timeout))
+            except _JsonModeRejected as exc:
+                if "response_format" not in body:
+                    raise CallFailure(FailureReason.HTTP, "json mode rejected twice") from exc
+                body.pop("response_format")
                 continue
             except CallFailure as exc:
-                last = exc
-                retryable = exc.reason in (FailureReason.RATE_LIMIT, FailureReason.HTTP, FailureReason.TIMEOUT)
-                if not retryable or attempt == self.max_retries:
+                if not exc.retryable or attempt >= self.max_retries:
                     raise
-                time.sleep(self.backoff_s * (2**attempt))
-        assert last is not None
-        raise last
+                sleep = self._rand() * min(BACKOFF_CAP_S, self.backoff_s * (2**attempt))  # full jitter
+                if exc.retry_after is not None:
+                    sleep = max(sleep, min(exc.retry_after, RETRY_AFTER_CAP_S))
+                if deadline is not None and deadline - self._clock() < sleep + MIN_ATTEMPT_S:
+                    raise
+                self._sleep(sleep)
+                attempt += 1
 
     async def _chat(self, model: str, prompt: str) -> tuple[str, dict[str, int]]:
         return await asyncio.to_thread(self._chat_blocking, model, prompt)
@@ -121,10 +184,6 @@ class ThinBackend:
 
     async def close(self) -> None:
         return None
-
-
-class _JsonModeRejected(Exception):
-    pass
 
 
 def _extract(data: dict[str, Any]) -> tuple[str, dict[str, int]]:

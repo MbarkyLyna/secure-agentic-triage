@@ -101,3 +101,11 @@ Register it by adding it to the `MultiSink` list in `cli._build_sink`. A failing
 ## Exit codes of `triage run`
 
 `0` clean; `2` configuration/key/store error (fatal); `3` the run finished but at least one input line was rejected or one alert hit a per-alert error (see the summary JSON `rejected` / `errors`). `StoreError` stays fatal: if a decision cannot be persisted nothing is trusted.
+
+
+## HTTP rules (B5)
+
+All outbound HTTP (LLM, webhook, `triage models`) goes through `netutil.py`: https only (http only for loopback; anything else is a `ConfigError`, exit 2),
+redirects are refused (urllib would forward `Authorization`), responses are capped at 2 MiB. `ThinBackend` retries only timeouts, connection errors and
+408/425/429/500/502/503/504 with full-jitter backoff, honours `Retry-After` (seconds, capped at 60 s), stops at a per-call deadline (call timeout - 10 s),
+and downgrades `response_format` per call only (never stored on the instance).
