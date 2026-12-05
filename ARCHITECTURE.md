@@ -54,6 +54,8 @@ sequenceDiagram
 | alert longer than `TRIAGE_MAX_RAW_CHARS` | cut to the raw cap (detectors and anonymizer see that); `oversize_input` blocks auto-close |
 | alert longer than `TRIAGE_MAX_ALERT_CHARS` | model sees the cut text; detectors saw all of it; `truncated_input` blocks auto-close |
 | binary/control characters | stripped before model and detectors |
+| malformed input line | skipped; `rejects.jsonl` gets `{line_no, sha256_of_line, error}` (never the content), audit `input_rejected`; the rest of the batch is processed |
+| unexpected exception for one alert | audit `process_error {id, exc_class}`, `human_queue` escalation with reason `pipeline_error:<Class>` to the sinks, NOT persisted (a re-run retries it); other alerts unaffected |
 | SQLite locked | retried with backoff; then `StoreError` (nonzero exit), never a silent drop |
 | sink failure | logged, counted, other sinks continue; webhook dead-letters |
 | duplicate alert id | skipped (idempotent) |
@@ -94,3 +96,8 @@ class SplunkHecSink:
         urllib.request.urlopen(req, timeout=10)
 ```
 Register it by adding it to the `MultiSink` list in `cli._build_sink`. A failing sink is contained by `MultiSink`.
+
+
+## Exit codes of `triage run`
+
+`0` clean; `2` configuration/key/store error (fatal); `3` the run finished but at least one input line was rejected or one alert hit a per-alert error (see the summary JSON `rejected` / `errors`). `StoreError` stays fatal: if a decision cannot be persisted nothing is trusted.

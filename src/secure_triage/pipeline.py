@@ -17,7 +17,7 @@ from .floor import Floor, FloorResult
 from .models import Alert, Decision, FailureReason, Severity, TriageResult, VerifyResult
 from .policy import PolicyConfig, PolicyOutput, decide, verification_reasons
 from .sinks import Sink
-from .store import Store
+from .store import Store, StoreError
 
 
 @dataclass
@@ -225,12 +225,43 @@ class Pipeline:
             self.sink.emit({k: v for k, v in record.items() if k != "alert"})
         return record
 
+    def _escalate_error(self, alert_id: str, exc: Exception) -> dict[str, Any]:
+        """An unexpected exception while processing one alert: audit it, emit a human_queue escalation, keep going.
+
+        The record is NOT persisted, so an idempotent re-run retries the alert. It carries no alert text and no
+        exception message (either could contain sensitive data); only the exception class.
+        """
+        name = type(exc).__name__
+        self.audit.append("process_error", {"id": alert_id, "exc_class": name})
+        record: dict[str, Any] = {
+            "id": alert_id,
+            "decision": Decision.HUMAN_QUEUE.value,
+            "severity": Severity.MEDIUM.value,
+            "category": "unknown",
+            "reasons": [f"pipeline_error:{name}"],
+            "verifier": None,
+            "injection": False,
+            "injection_indicators": [],
+            "floor": {"hits": [], "negated": []},
+            "truncated": False,
+            "failures": [],
+            "error": True,
+        }
+        if self.sink is not None:
+            self.sink.emit(record)
+        return record
+
     async def run(self, alerts: Iterable[Alert], concurrency: int = 1) -> list[dict[str, Any]]:
         """Process alerts with bounded concurrency."""
         sem = asyncio.Semaphore(max(1, concurrency))
 
         async def one(al: Alert) -> dict[str, Any]:
             async with sem:
-                return await self.process(al)
+                try:
+                    return await self.process(al)
+                except StoreError:
+                    raise  # cannot persist = cannot be trusted: fatal
+                except Exception as exc:  # per-alert isolation (B4); BaseException still propagates
+                    return self._escalate_error(al.id, exc)
 
         return list(await asyncio.gather(*(one(a) for a in alerts)))

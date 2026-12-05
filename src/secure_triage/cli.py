@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import hashlib
 import json
 import os
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +39,8 @@ from .reveal import RevealError, reveal
 from .sandbox.process import SandboxedBackend
 from .sinks import JsonlSink, MultiSink, Sink, StdoutSink, WebhookSink
 from .store import Store, StoreError
+
+EXIT_PARTIAL = 3  # `triage run` finished but some input lines were rejected or some alerts errored
 
 MOCK_BANNER = "!! MOCK MODE: a deterministic keyword fake stands in for the LLM. Nothing below is a model result.\n"
 
@@ -89,14 +94,69 @@ def parse_alert_line(line: str, index: int) -> Alert | None:
     return Alert(str(d.get("id", f"L{index:06d}")), str(d["raw"]), d.get("truth"))
 
 
-def read_alerts(path: str) -> list[Alert]:
-    """Read all JSONL alerts from a file or stdin (`-`)."""
+@dataclass(frozen=True)
+class Reject:
+    """A rejected input line. Never carries the raw content (it may be sensitive): only a hash and an error class."""
+
+    line_no: int
+    sha256_of_line: str
+    error: str
+
+
+def _reject_error(exc: Exception) -> str:
+    if isinstance(exc, json.JSONDecodeError):
+        return f"JSONDecodeError: {exc.msg} at char {exc.pos}"  # msg/pos only, never the document
+    return type(exc).__name__
+
+
+def iter_alert_stream(lines: Iterable[str], start_index: int = 0) -> Iterator[Alert | Reject]:
+    """Parse JSONL line by line; a bad line becomes a `Reject`, it never aborts the stream (B4)."""
+    for i, line in enumerate(lines, start=start_index):
+        try:
+            alert = parse_alert_line(line, i)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            digest = hashlib.sha256(line.rstrip("\r\n").encode("utf-8", "replace")).hexdigest()
+            yield Reject(i + 1, digest, _reject_error(exc))
+            continue
+        if alert is not None:
+            yield alert
+
+
+def read_alerts(path: str) -> tuple[list[Alert], list[Reject]]:
+    """Read all JSONL alerts from a file or stdin (`-`); malformed lines are returned as rejects."""
     with contextlib.nullcontext(sys.stdin) if path == "-" else open(path, encoding="utf-8", errors="replace") as stream:
-        parsed = (parse_alert_line(line, i) for i, line in enumerate(stream))
-        return [a for a in parsed if a is not None]
+        alerts: list[Alert] = []
+        rejects: list[Reject] = []
+        for item in iter_alert_stream(stream):
+            if isinstance(item, Reject):
+                rejects.append(item)
+            else:
+                alerts.append(item)
+        return alerts, rejects
 
 
-async def follow_alerts(path: str, pipe: Pipeline, concurrency: int, idle_exit: float | None) -> list[dict[str, Any]]:
+class RejectLog:
+    """Writes `<out_dir>/rejects.jsonl` (0600) and an `input_rejected` audit event per rejected line."""
+
+    def __init__(self, out_dir: Path, audit: AuditLog) -> None:
+        self.path = out_dir / "rejects.jsonl"
+        self.audit = audit
+        self.count = 0
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+    def record(self, rej: Reject) -> None:
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
+            fh.write(
+                json.dumps({"line_no": rej.line_no, "sha256_of_line": rej.sha256_of_line, "error": rej.error}) + "\n"
+            )
+        self.audit.append("input_rejected", {"line_no": rej.line_no, "sha256_of_line": rej.sha256_of_line})
+        self.count += 1
+
+
+async def follow_alerts(
+    path: str, pipe: Pipeline, concurrency: int, idle_exit: float | None, rejects: RejectLog | None = None
+) -> list[dict[str, Any]]:
     """Tail a JSONL file, processing complete new lines until interrupted (or idle for `idle_exit` s)."""
     results: list[dict[str, Any]] = []
     pos, index, idle = 0, 0, 0.0
@@ -107,11 +167,14 @@ async def follow_alerts(path: str, pipe: Pipeline, concurrency: int, idle_exit: 
                 chunk = fh.read()
             cut = chunk.rfind(b"\n") + 1  # only complete lines
             batch: list[Alert] = []
-            for line in chunk[:cut].decode("utf-8", errors="replace").splitlines():
-                alert = parse_alert_line(line, index)
-                index += 1
-                if alert is not None:
-                    batch.append(alert)
+            lines = chunk[:cut].decode("utf-8", errors="replace").splitlines()
+            for item in iter_alert_stream(lines, start_index=index):
+                if isinstance(item, Reject):
+                    if rejects is not None:
+                        rejects.record(item)
+                else:
+                    batch.append(item)
+            index += len(lines)
             pos += cut
             if batch:
                 idle = 0.0
@@ -153,28 +216,35 @@ async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
         _build_sink(args, s),
         max_raw_chars=s.max_raw_chars,
     )
+    rejects = RejectLog(s.out_dir, audit)
     try:
         if args.follow:
             if args.input == "-":
                 raise SystemExit("--follow needs a file path, not stdin")
-            results = await follow_alerts(args.input, pipe, args.concurrency, args.idle_exit)
+            results = await follow_alerts(args.input, pipe, args.concurrency, args.idle_exit, rejects)
         else:
-            results = await pipe.run(read_alerts(args.input), args.concurrency)
+            alerts, bad_lines = read_alerts(args.input)
+            for rej in bad_lines:
+                rejects.record(rej)
+            results = await pipe.run(alerts, args.concurrency)
     finally:
         await backend.close()
     counts: dict[str, int] = {}
     for r in results:
         counts[r["decision"]] = counts.get(r["decision"], 0) + 1
+    errors = sum(1 for r in results if r.get("error"))
     print(
         json.dumps(
             {
                 "processed": len(results),
                 "decisions": counts,
                 "skipped_idempotent": sum(1 for r in results if r.get("skipped")),
+                "rejected": rejects.count,
+                "errors": errors,
             }
         )
     )
-    return 0
+    return EXIT_PARTIAL if (rejects.count or errors) else 0  # 0 clean, 3 if any reject or per-alert error
 
 
 def cmd_run(args: argparse.Namespace) -> int:
