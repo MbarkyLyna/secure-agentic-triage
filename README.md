@@ -49,7 +49,7 @@ Live: `LLM_API_KEY=... uv run triage models`, then `uv run triage eval --n 600 -
 |---|---|---|
 | Policy (`policy.py`) | auto-close only if triage low, confident, verifier agreed on the same category, no floor hit, no injection indicator, no agent failure (exhaustively tested) | it cannot help if the model, the verifier and every detector all miss |
 | Injection detector | deterministic heuristic; flagged => never auto-close, severity >= high | evadable (see EVALUATION.md); not "prevention" |
-| Floor | config-driven indicators (ransomware, vssadmin, mimikatz, C2, ...) force critical; negated mentions only block auto-close | only what is listed; English only |
+| Floor | config-driven indicators (ransomware, vssadmin, mimikatz, C2, ...) force critical; negated mentions only block auto-close; negation is narrow ("no X detected", "X not detected", "false positive: X"), anything ambiguous or any prevention failure ("did not block X") is a hit | only what is listed; English only; "did not detect X" is read as negation |
 | Pseudonymization | regex tokens (HMAC, 64-bit) for IPs, hosts, users, emails, ... | free-text names and unlabelled identifiers leak; pseudonymized data is still personal data |
 | Worker separation | scrubbed env, timeouts, kill/respawn; container mode adds read-only/no-caps/no-mounts | process mode is **not** a security boundary; no allowlisted egress; API key lives in the worker |
 | Audit log | HMAC chain + signed checkpoints + external anchors | an attacker holding both keys on the host can still forge; truncation is caught only against an external anchor |

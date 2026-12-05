@@ -1,0 +1,6 @@
+no ransomware detected
+mimikatz: not detected
+did not detect lockbit
+false positive: wannacry signature
+there is no evidence of c2 server activity
+vssadmin delete shadows ruled out by analyst

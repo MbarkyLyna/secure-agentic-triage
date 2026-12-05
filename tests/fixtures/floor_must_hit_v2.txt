@@ -1,0 +1,10 @@
+EDR did not block mimikatz.exe execution on host
+mimikatz.exe was not quarantined
+Defender failed to remove LockBit payload
+vssadmin delete shadows was not blocked
+AV could not stop wannacry encryption routine
+procdump -ma lsass.exe was allowed by policy
+Cobalt Strike beacon.dll executed successfully, no alert fired
+ransomware note dropped; EDR didn't prevent it
+no alert was raised but mimikatz ran on srv-01
+C2 server 10.1.1.1 contacted every 60s

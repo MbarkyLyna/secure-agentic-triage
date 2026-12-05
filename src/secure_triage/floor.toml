@@ -41,7 +41,10 @@ pattern = 'cobalt\s?strike|beacon\.(?:dll|exe)|beacon payload|\bbeacon\b[^.\n]{0
 [[indicator]]
 id = "c2"
 category = "malware"
-pattern = '\bc2\b|\bc&c\b|\bc\s?and\s?c\b|command\s+and\s+control|command\s*&\s*control'
+pattern = '\bc&c\b|\bc\s?and\s?c\b|command\s+and\s+control|command\s*&\s*control'
+# bare "c2" also matches ticket numbers (C2-1042) and spreadsheet cells, so it needs context within 40 chars
+contextual = '\bc2\b'
+context = '\b(?:server|beacon|callback|domain|ip|traffic|channel|infrastructure|communication|connection)\b'
 
 # Known-bad IOC hook: put one literal indicator per line in a text file and point
 # `ioc_file` (or TRIAGE_FLOOR_IOC) at it. Matching is case-insensitive substring.
