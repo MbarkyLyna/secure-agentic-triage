@@ -5,9 +5,10 @@ from __future__ import annotations
 import os
 
 from .base import AgentBackend
+from .thin import Transport
 
 
-def make_backend(spec: str, role_model: str | None = None) -> AgentBackend:
+def make_backend(spec: str, role_model: str | None = None, transport: Transport | None = None) -> AgentBackend:
     """Create a backend inside the current process (used by the worker and by in-process tests).
 
     Connection details come from LLM_API_KEY / LLM_BASE_URL; models from TRIAGE_MODEL / VERIFIER_MODEL
@@ -26,7 +27,7 @@ def make_backend(spec: str, role_model: str | None = None) -> AgentBackend:
         from .thin import ThinBackend
 
         call_timeout = float(os.environ.get("TRIAGE_CALL_TIMEOUT", "120"))
-        return ThinBackend(base, key, tri, ver, deadline_s=max(5.0, call_timeout - 10.0))
+        return ThinBackend(base, key, tri, ver, deadline_s=max(5.0, call_timeout - 10.0), transport=transport)
     if name == "crewai":
         from .crewai_backend import CrewAIBackend
 

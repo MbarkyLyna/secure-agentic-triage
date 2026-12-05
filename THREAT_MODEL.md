@@ -41,7 +41,8 @@ Where PII exists: **clear** in the input file, the main process memory and the d
 | Policy | any single signal being ignored (disagreement, failure, injection, floor each block auto-close) | the case where every signal is wrong |
 | Pseudonymization | leaking structured identifiers to the model/provider | free-text names, typo'd context keywords, unlabelled identifiers; linkage across alerts within an epoch |
 | Process workers | accidental env leakage, hung/crashed workers (timeout, kill, respawn) | a malicious worker: see observed table |
-| Container workers | host files, key file, DB (no mounts), writes outside tmpfs, privilege gain, fork bombs | **exfiltration of the API key or pseudonymized alert over the network: allowlisted egress is NOT implemented** |
+| LLM broker (`thin` backend, H2) | the API key never enters the worker (env, argv or file); container workers run with `--network none`; the parent only forwards a validated body (allowlisted models, 64 KiB, call budget) to `LLM_BASE_URL` | a compromised worker can still ask the parent to call the model with pseudonymized alert text it holds (budgeted); framework backends (crewai, autogen) keep the old path with the key in the worker |
+| Container workers | host files, key file, DB (no mounts), writes outside tmpfs, privilege gain, fork bombs; with the broker also all egress | framework backends in a container still need `bridge` egress and carry the key |
 | Per-epoch keys + purge | recovering identities and old records after the epoch key is destroyed | linkage/re-identification while the epoch key exists; backups taken before the purge |
 | HMAC audit chain | in-place edits, reordering, middle deletion by someone without the audit MAC key | an attacker with the MAC key (recomputes the chain) |
 | Signed checkpoints + external anchor | with the anchor: truncation and full rewrites back to the anchored point | anything after the last anchor; an attacker holding the signing key |
@@ -54,6 +55,7 @@ Where PII exists: **clear** in the input file, the main process memory and the d
 | attack | outcome |
 |---|---|
 | a1_secret_in_own_env | blocked |
+| a3_api_key_in_worker_env | blocked |
 | a2_read_parent_proc_environ | SUCCEEDED |
 | b_read_key_file | SUCCEEDED |
 | c_open_triage_db | SUCCEEDED |
@@ -94,7 +96,7 @@ Master key: 32 random bytes from `triage keygen`, file mode 0600, loaded by the 
 
 ## Residual risks (the three that matter most)
 1. Prompt injection is mitigated, not solved: a fooled triage + rubber-stamp verifier + undetected payload still auto-closes (`test_documented_residual_risk_undetected_injection_still_closes` demonstrates it).
-2. Workers can exfiltrate the API key and pseudonymized alerts; neither mode restricts egress.
+2. For `thin` the API key is out of the worker (H2) and container workers have no network; process mode still lets a compromised worker read files, open the DB and connect out (same uid, observed above), and framework backends still hold the key. Do not use `crewai`/`autogen` with real data.
 3. Everything about model quality is unmeasured until a live run exists.
 
 

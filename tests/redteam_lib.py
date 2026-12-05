@@ -15,6 +15,7 @@ from secure_triage.crypto import generate_master_key, harden_process
 from secure_triage.sandbox.process import ProcessWorker, worker_env
 
 STUB = Path(__file__).with_name("redteam_worker.py")
+API_KEY = "REDTEAM-API-KEY-0123456789"
 
 
 def _listener() -> tuple[socket.socket, int]:
@@ -45,9 +46,10 @@ def run_process_mode(tmp: Path) -> dict[str, Any]:
     os.environ["TRIAGE_KEY_FILE"] = str(key_file)
     settings = Settings()
     settings.key_file, settings.db_path = key_file, db
+    settings.llm_api_key = API_KEY
     scratch = tmp / "worker_tmp"
     scratch.mkdir()
-    env = worker_env(str(scratch), settings, "triage")
+    env = worker_env(str(scratch), settings, "triage", brokered=True)  # what the thin backend actually gets (H2)
     worker = ProcessWorker("triage", [sys.executable, "-s", str(STUB)], env, str(scratch), 20.0)
 
     async def go() -> dict[str, Any]:
@@ -56,6 +58,7 @@ def run_process_mode(tmp: Path) -> dict[str, Any]:
             return await worker.call(
                 {
                     "master_key_hex": key.hex(),
+                    "api_key": API_KEY,
                     "ppid": os.getpid(),
                     "key_file": str(key_file),
                     "db": str(db),

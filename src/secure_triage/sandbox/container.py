@@ -33,6 +33,7 @@ def docker_command(
     network: str = "bridge",
     memory: str = "512m",
     pids_limit: int = 128,
+    extra_args: list[str] | None = None,
 ) -> list[str]:
     """Build the `docker run` argv. Env VALUES are passed via the docker CLI's own environment
     (`-e NAME`), never on the command line, so they do not show up in `ps` output."""
@@ -60,4 +61,4 @@ def docker_command(
     for name in env_names:
         cmd += ["-e", name]
     cmd += [image, "python", "-m", "secure_triage.agents.worker", "--role", role, "--backend", backend_spec]
-    return cmd
+    return cmd + list(extra_args or [])

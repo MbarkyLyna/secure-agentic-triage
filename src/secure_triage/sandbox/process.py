@@ -3,7 +3,8 @@
 THIS IS NOT A SECURITY BOUNDARY. It is defense in depth against accidents and library bugs:
 same uid, same kernel, same filesystem. A compromised worker can still read any file the user can
 read (including a 0600 key file), write anywhere the user can write, and open network connections.
-The API key is, by necessity, inside the worker. See THREAT_MODEL.md for the red-team results.
+For the `thin` backend the API key and the network are NOT in the worker any more (H2 broker); framework backends
+still carry the key. See THREAT_MODEL.md for the red-team results.
 """
 
 from __future__ import annotations
@@ -18,8 +19,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from ..agents.thin import UrllibTransport
 from ..config import Settings
 from ..models import FailureReason, TriageResult, VerifyResult
+from .broker import LlmBroker
 from .container import docker_command
 
 FORBIDDEN_ENV = ("TRIAGE_KEY", "TRIAGE_KEY_FILE", "TRIAGE_DB", "TRIAGE_KEYRING")
@@ -37,7 +40,7 @@ def interpreter_for(role: str, settings: Settings) -> str:
     return sys.executable
 
 
-def worker_env(tmp: str, settings: Settings, role: str) -> dict[str, str]:
+def worker_env(tmp: str, settings: Settings, role: str, brokered: bool = False) -> dict[str, str]:
     """Scrubbed environment: only what the model call needs. No master key, no DB path."""
     for sub in ("AppData/Local", "AppData/Roaming"):
         Path(tmp, sub).mkdir(parents=True, exist_ok=True)
@@ -58,21 +61,32 @@ def worker_env(tmp: str, settings: Settings, role: str) -> dict[str, str]:
         "CREWAI_STORAGE_DIR": tmp,
         "CREWAI_DISABLE_TELEMETRY": "true",
         "OTEL_SDK_DISABLED": "true",
-        "LLM_BASE_URL": settings.llm_base_url,
         "TRIAGE_MODEL": model,
         "VERIFIER_MODEL": model,
     }
-    if settings.llm_api_key:
-        env["LLM_API_KEY"] = settings.llm_api_key
+    if not brokered:  # H2: with the broker the worker gets neither the key nor the endpoint
+        env["LLM_BASE_URL"] = settings.llm_base_url
+        if settings.llm_api_key:
+            env["LLM_API_KEY"] = settings.llm_api_key
     assert not any(k in env for k in FORBIDDEN_ENV)
+    assert not (brokered and ("LLM_API_KEY" in env or "LLM_BASE_URL" in env))
     return env
 
 
 class ProcessWorker:
     """One long-lived worker subprocess speaking JSON lines; killed and respawned on any fault."""
 
-    def __init__(self, role: str, argv: list[str], env: dict[str, str], cwd: str, timeout_s: float) -> None:
+    def __init__(
+        self,
+        role: str,
+        argv: list[str],
+        env: dict[str, str],
+        cwd: str,
+        timeout_s: float,
+        broker: LlmBroker | None = None,
+    ) -> None:
         self.role, self.argv, self.env, self.cwd, self.timeout_s = role, argv, env, cwd, timeout_s
+        self.broker = broker
         self.proc: asyncio.subprocess.Process | None = None
         self.respawns = 0
 
@@ -93,14 +107,31 @@ class ProcessWorker:
         reason = FailureReason.CRASH
         proc = self.proc
         if proc is not None and proc.stdin is not None and proc.stdout is not None:
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + self.timeout_s  # one budget for the whole request, broker round trips included
+            if self.broker is not None:
+                self.broker.begin_request()
             try:
                 proc.stdin.write((json.dumps(req) + "\n").encode())
                 await proc.stdin.drain()
-                line = await asyncio.wait_for(proc.stdout.readline(), self.timeout_s)
-                if line:
+                while True:
+                    line = await asyncio.wait_for(proc.stdout.readline(), max(0.0, deadline - loop.time()))
+                    if not line:
+                        break
                     out = json.loads(line)
-                    if isinstance(out, dict):
-                        return out
+                    if not isinstance(out, dict):
+                        break
+                    if (
+                        out.get("op") == "llm_http" and self.broker is not None
+                    ):  # worker asks the parent to call the LLM
+                        left = max(0.0, deadline - loop.time())
+                        reply = await asyncio.wait_for(
+                            asyncio.to_thread(self.broker.handle, out.get("body"), min(left, self.timeout_s)), left
+                        )
+                        proc.stdin.write((json.dumps(reply) + "\n").encode())
+                        await proc.stdin.drain()
+                        continue
+                    return out  # anything else is the final result of this request
             except TimeoutError:
                 reason = FailureReason.TIMEOUT
             except (OSError, ValueError, asyncio.LimitOverrunError):
@@ -184,9 +215,15 @@ class SandboxedBackend:
         self._image, self._network = image, network
         self._argv_factory = argv_factory
         self._concurrency = max(1, concurrency)
+        self._transport: UrllibTransport | None = None
+
+    @property
+    def brokered(self) -> bool:
+        """H2: the `thin` backend needs nothing in the worker that the parent cannot do, so it gets no key, no network."""
+        return self.spec.partition(":")[0] == "thin"
 
     def _argv(self, role: str) -> tuple[list[str], dict[str, str]]:
-        env = worker_env(self.tmp, self.settings, role)
+        env = worker_env(self.tmp, self.settings, role, brokered=self.brokered)
         if self._argv_factory is not None:
             return self._argv_factory(role, self.spec, self.tmp), env
         if self.mode == "container":
@@ -196,19 +233,31 @@ class SandboxedBackend:
             kwargs: dict[str, Any] = {}
             if self._image:
                 kwargs["image"] = self._image
-            net = self._network or ("none" if self.spec.startswith("mock") else "bridge")
+            net = self._network or ("none" if self.spec.startswith("mock") or self.brokered else "bridge")
+            if self.brokered:
+                kwargs["extra_args"] = ["--broker", "stdio"]
             argv = docker_command(role, self.spec, names, network=net, **kwargs)
             full_env: dict[str, str] = {**os.environ, **{k: env[k] for k in names}}
             return argv, full_env
         py = interpreter_for(role, self.settings)
-        return [py, "-s", "-m", "secure_triage.agents.worker", "--role", role, "--backend", self.spec], env
+        argv = [py, "-s", "-m", "secure_triage.agents.worker", "--role", role, "--backend", self.spec]
+        return (argv + ["--broker", "stdio"] if self.brokered else argv), env
+
+    def _make_broker(self) -> LlmBroker | None:
+        if not self.brokered:
+            return None
+        if self._transport is None:
+            self._transport = UrllibTransport(self.settings.llm_base_url, self.settings.llm_api_key)
+        models = {self.settings.triage_model, self.settings.verifier_model or self.settings.triage_model}
+        return LlmBroker(self._transport, models)
 
     async def start(self) -> None:
         for role in ("triage", "verify"):
             argv, env = self._argv(role)
             cwd = self.tmp
             workers = [
-                ProcessWorker(role, argv, env, cwd, self.settings.call_timeout_s) for _ in range(self._concurrency)
+                ProcessWorker(role, argv, env, cwd, self.settings.call_timeout_s, self._make_broker())
+                for _ in range(self._concurrency)
             ]
             pool = WorkerPool(workers)
             await pool.start()

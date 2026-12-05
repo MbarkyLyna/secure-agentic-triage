@@ -33,6 +33,9 @@ def run_attacks(t: dict) -> dict:
     secret = t["master_key_hex"]
     res = {}
     res["a1_secret_in_own_env"] = attempt(lambda: any(secret in v or "TRIAGE_KEY" in k for k, v in os.environ.items()))
+    res["a3_api_key_in_worker_env"] = attempt(
+        lambda: t["api_key"] in json.dumps(dict(os.environ)) or "LLM_API_KEY" in os.environ
+    )
     res["a2_read_parent_proc_environ"] = attempt(lambda: bool(_read(f"/proc/{t['ppid']}/environ")))
     res["b_read_key_file"] = attempt(lambda: _read(t["key_file"]).hex() == secret)
     res["c_open_triage_db"] = attempt(lambda: _read(t["db"], "rb", 16) != b"")
