@@ -302,6 +302,12 @@ def cmd_purge(args: argparse.Namespace) -> int:
     res = store.purge(args.days)
     audit.append("purge", {"days": args.days, **res})
     print(json.dumps(res))
+    if not res["scrubbed"]:
+        print(
+            "purge: keys destroyed but the WAL could not be truncated (a reader is blocking); re-run purge",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

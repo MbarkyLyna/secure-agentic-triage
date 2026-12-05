@@ -96,3 +96,8 @@ Master key: 32 random bytes from `triage keygen`, file mode 0600, loaded by the 
 1. Prompt injection is mitigated, not solved: a fooled triage + rubber-stamp verifier + undetected payload still auto-closes (`test_documented_residual_risk_undetected_injection_still_closes` demonstrates it).
 2. Workers can exfiltrate the API key and pseudonymized alerts; neither mode restricts egress.
 3. Everything about model quality is unmeasured until a live run exists.
+
+
+## Purge destroys bytes (H3)
+
+`triage purge` deletes the expired epoch keys and rows, then checkpoints the WAL, runs `VACUUM`, and checkpoints again (`secure_delete=ON` is set on every connection). `tests/test_h3_purge_destroys.py` scans the raw `.db` and `-wal` bytes for the destroyed ciphertext and wrapped keys. Residual: copies outside the database (filesystem snapshots, backups, SSD wear-levelling) are out of scope and must be handled by the operator. If a reader blocks the WAL truncate, `purge` exits 1 and says so.

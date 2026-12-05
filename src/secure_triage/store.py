@@ -50,6 +50,9 @@ class Store:
         self.conn = sqlite3.connect(str(self.path), timeout=busy_timeout_s, isolation_level=None)
         self.conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_s * 1000)}")
         self._retry(lambda: self.conn.execute("PRAGMA journal_mode=WAL"))
+        self.conn.execute(
+            "PRAGMA secure_delete=ON"
+        )  # H3: freed pages are zeroed, not left readable (build default varies)
         self._retry(lambda: self.conn.executescript(SCHEMA))
         if os.name == "posix":
             os.chmod(self.path, 0o600)
@@ -176,4 +179,18 @@ class Store:
                 rows_deleted += c.execute("DELETE FROM vault WHERE epoch=?", (epoch,)).rowcount
         for epoch in destroyed:
             self._epoch_cache.pop(epoch, None)
-        return {"epochs_destroyed": destroyed, "rows_deleted": rows_deleted}
+        scrubbed = self._scrub() if destroyed else True
+        return {"epochs_destroyed": destroyed, "rows_deleted": rows_deleted, "scrubbed": scrubbed}
+
+    def _scrub(self) -> bool:
+        """H3: make deletion real. Checkpoint the WAL, VACUUM (rewrites the file, dropping free pages), checkpoint again.
+
+        Returns False if a checkpoint was blocked by another reader (old bytes may remain in the WAL until it is
+        retried); the caller reports it, never claims destruction it did not achieve.
+        """
+        ok = True
+        for stmt in ("PRAGMA wal_checkpoint(TRUNCATE)", "VACUUM", "PRAGMA wal_checkpoint(TRUNCATE)"):
+            row = self._retry(lambda stmt=stmt: self.conn.execute(stmt).fetchone())  # type: ignore[misc]
+            if stmt.startswith("PRAGMA wal_checkpoint") and row is not None and row[0] != 0:
+                ok = False  # busy: a reader blocked the truncate
+        return ok
