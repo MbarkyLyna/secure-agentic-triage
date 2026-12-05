@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import getpass
 import hashlib
 import json
 import os
@@ -36,8 +37,9 @@ from .models import Alert, Decision
 from .netutil import ConfigError, open_url, read_capped, validate_url
 from .pipeline import Pipeline
 from .policy import PolicyConfig
-from .reveal import RevealError, reveal
+from .reveal import RevealDenied, RevealError, check_reveal_access, reveal
 from .sandbox.process import SandboxedBackend
+from .shadow import compare
 from .sinks import JsonlSink, MultiSink, Sink, StdoutSink, WebhookSink
 from .store import Store, StoreError
 
@@ -203,11 +205,22 @@ def cmd_keygen(args: argparse.Namespace) -> int:
 
 
 async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
+    shadow = bool(args.shadow)
+    if not shadow and os.environ.get("TRIAGE_ENABLE_AUTOCLOSE") != "1":
+        raise ConfigError(
+            "--no-shadow turns auto-close on; it also needs TRIAGE_ENABLE_AUTOCLOSE=1 (see docs/PRODUCTION_GATE.md)"
+        )
     store, audit = open_store(s)
     backend = make_agents(args, s)
     if isinstance(backend, SandboxedBackend):
         await backend.start()
-    cfg = PolicyConfig(s.confidence_threshold, s.audit_sample_rate, s.sample_seed)
+    cfg = PolicyConfig(
+        s.confidence_threshold,
+        s.audit_sample_rate,
+        s.sample_seed,
+        autoclose_categories=s.autoclose_categories,
+        autoclose_disabled=s.disable_autoclose,
+    )
     pipe = Pipeline(
         backend,
         store,
@@ -217,6 +230,7 @@ async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
         s.max_alert_chars,
         _build_sink(args, s),
         max_raw_chars=s.max_raw_chars,
+        shadow=shadow,
     )
     rejects = RejectLog(s.out_dir, audit)
     try:
@@ -243,6 +257,7 @@ async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
                 "skipped_idempotent": sum(1 for r in results if r.get("skipped")),
                 "rejected": rejects.count,
                 "errors": errors,
+                "shadow": shadow,
             }
         )
     )
@@ -311,11 +326,34 @@ def cmd_purge(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_shadow_report(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    store, _ = open_store(s)
+    analyst: dict[str, str] = {}
+    with open(args.analyst_file, encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                row = json.loads(line)
+                analyst[str(row["id"])] = str(row["decision"])
+    rep = compare(store, analyst)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({k: v for k, v in rep.items() if k != "matrix_model_by_analyst"}))
+    return 0
+
+
 def cmd_reveal(args: argparse.Namespace) -> int:
     s = _settings(args)
     store, audit = open_store(s)
     try:
-        r = reveal(store, audit, args.id, args.reason, args.actor)
+        os_user = check_reveal_access()
+    except RevealDenied as exc:
+        audit.append("reveal_denied", {"id": args.id, "os_user": getpass.getuser(), "why": str(exc)[:200]})
+        print(f"reveal refused: {exc}", file=sys.stderr)
+        return 2
+    try:
+        r = reveal(store, audit, args.id, args.reason, args.actor, os_user=os_user)
     except RevealError as exc:
         print(f"reveal refused: {exc}", file=sys.stderr)
         return 2
@@ -391,6 +429,12 @@ def _add_run_commands(sub: Any) -> None:
     r.add_argument("--stdout-sink", action="store_true")
     r.add_argument("--follow", action="store_true", help="keep tailing the input file for new lines (Ctrl-C to stop)")
     r.add_argument("--idle-exit", type=float, default=None, help="with --follow: exit after N idle seconds")
+    r.add_argument(
+        "--shadow",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="DEFAULT ON: record decisions, never auto-close, emit nothing to sinks. --no-shadow also needs TRIAGE_ENABLE_AUTOCLOSE=1",
+    )
     _common(r)
     r.set_defaults(fn=cmd_run)
 
@@ -437,6 +481,13 @@ def _add_admin_commands(sub: Any) -> None:
     rv.add_argument("--reason", default="")
     rv.add_argument("--actor")
     rv.set_defaults(fn=cmd_reveal)
+
+    sr = sub.add_parser("shadow-report", help="compare shadow-mode decisions with analyst decisions (gate item 8)")
+    sr.add_argument(
+        "--analyst-file", required=True, help='JSONL of {"id": ..., "decision": auto_close|human_queue|page_human}'
+    )
+    sr.add_argument("--out", default="results/shadow-report.json")
+    sr.set_defaults(fn=cmd_shadow_report)
 
     q = sub.add_parser("queue", help="list pending human_queue/page_human items (pseudonymized)")
     q.add_argument("--decision", choices=["human_queue", "page_human"])

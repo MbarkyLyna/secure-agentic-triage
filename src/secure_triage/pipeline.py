@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from . import injection as inj
@@ -37,6 +37,7 @@ class Assessment:
     policy: PolicyOutput
     ms: float
     usage: dict[str, int] = field(default_factory=dict)
+    would_have_decided: Decision | None = None  # set only in shadow mode: the decision before shadow forced a human
 
     @property
     def failures(self) -> list[str]:
@@ -82,11 +83,13 @@ class Pipeline:
         alt_verifier: AgentBackend | None = None,
         use_ner: bool = False,
         max_raw_chars: int = 2_000_000,
+        shadow: bool = False,
     ) -> None:
         self.backend, self.store, self.audit, self.floor = backend, store, audit, floor
         self.cfg, self.max_chars, self.sink, self.alt_verifier = cfg, max_alert_chars, sink, alt_verifier
         self._use_ner = use_ner
         self.max_raw_chars = max_raw_chars
+        self.shadow = shadow  # record decisions, never auto-close, emit nothing to sinks
         self._anonymizers: dict[str, Anonymizer] = {}
 
     def anonymizer(self) -> Anonymizer:
@@ -193,6 +196,11 @@ class Pipeline:
             "truncated": a.truncated,
             "failures": a.failures,
             "alert": a.anon_text,
+            **(
+                {"shadow": True, "would_have_decided": a.would_have_decided.value}
+                if a.would_have_decided is not None
+                else {}
+            ),
         }
 
     async def process(self, alert: Alert, *, force: bool = False) -> dict[str, Any]:
@@ -201,7 +209,18 @@ class Pipeline:
             rec = self.store.get_record(alert.id)
             return {**rec, "skipped": True}
         a = await self.assess(alert.id, alert.raw)
+        if self.shadow:
+            a = self._shadowed(a)
         return self.persist(alert.id, a)
+
+    @staticmethod
+    def _shadowed(a: Assessment) -> Assessment:
+        """Shadow mode: remember what the model WOULD have done, and make sure a human sees every auto-close."""
+        would = a.policy.decision
+        pol = a.policy
+        if would is Decision.AUTO_CLOSE:
+            pol = PolicyOutput(pol.severity, pol.category, Decision.HUMAN_QUEUE, [*pol.reasons, "shadow_mode"])
+        return replace(a, policy=pol, would_have_decided=would)
 
     def persist(self, alert_id: str, a: Assessment) -> dict[str, Any]:
         """Store record + vault and append the audit event atomically, then emit to the sink."""
@@ -221,7 +240,7 @@ class Pipeline:
         with self.store.txn():
             self.store.save_decision(alert_id, record, a.vault)
             self.audit.append("triage", audit_payload)
-        if self.sink is not None:
+        if self.sink is not None and not self.shadow:  # shadow mode: nothing leaves that could trigger action
             self.sink.emit({k: v for k, v in record.items() if k != "alert"})
         return record
 
@@ -247,7 +266,7 @@ class Pipeline:
             "failures": [],
             "error": True,
         }
-        if self.sink is not None:
+        if self.sink is not None and not self.shadow:
             self.sink.emit(record)
         return record
 

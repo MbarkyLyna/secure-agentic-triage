@@ -401,7 +401,9 @@ def run_eval(args: argparse.Namespace) -> int:
         rows = generate(args.n, args.seed, split)
     inj_rows = make_injection_rows(args.injections, args.seed, split) if not args.data else []
     store, audit, key_mode = _open(s)
-    cfg = PolicyConfig(s.confidence_threshold, s.audit_sample_rate, s.sample_seed)
+    cfg = PolicyConfig(
+        s.confidence_threshold, s.audit_sample_rate, s.sample_seed, autoclose_categories=s.autoclose_categories
+    )
     model_id = "mock-keyword" if mode == "mock" else s.triage_model
 
     async def go() -> list[dict[str, Any]] | None:
@@ -410,7 +412,17 @@ def run_eval(args: argparse.Namespace) -> int:
         for b in (backend, alt):
             if isinstance(b, SandboxedBackend):
                 await b.start()
-        pipe = Pipeline(backend, store, audit, Floor(s.floor_config), cfg, s.max_alert_chars, None, alt, max_raw_chars=s.max_raw_chars)
+        pipe = Pipeline(
+            backend,
+            store,
+            audit,
+            Floor(s.floor_config),
+            cfg,
+            s.max_alert_chars,
+            None,
+            alt,
+            max_raw_chars=s.max_raw_chars,
+        )
         try:
             if mode != "mock":
                 probe = await pipe.assess(

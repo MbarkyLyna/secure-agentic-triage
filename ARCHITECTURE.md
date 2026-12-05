@@ -109,3 +109,12 @@ All outbound HTTP (LLM, webhook, `triage models`) goes through `netutil.py`: htt
 redirects are refused (urllib would forward `Authorization`), responses are capped at 2 MiB. `ThinBackend` retries only timeouts, connection errors and
 408/425/429/500/502/503/504 with full-jitter backoff, honours `Retry-After` (seconds, capped at 60 s), stops at a per-call deadline (call timeout - 10 s),
 and downgrades `response_format` per call only (never stored on the instance).
+
+
+## Production controls
+
+* **Shadow mode is the default for `triage run`.** Decisions, vault and audit are recorded with `shadow: true` and `would_have_decided`; an `auto_close` is replaced by `human_queue` (reason `shadow_mode`); sinks emit nothing. `--no-shadow` additionally requires `TRIAGE_ENABLE_AUTOCLOSE=1`. `triage shadow-report --analyst-file f.jsonl` compares the model's would-be decision with the analysts' and writes `results/shadow-report.json` (the dangerous cell is `model_closed_analyst_escalated`).
+* **Kill switch:** `TRIAGE_DISABLE_AUTOCLOSE=1` removes `auto_close` from the possible outcomes (reason `autoclose_disabled`); pages are never downgraded.
+* **Category-aware auto-close (H1):** only `TRIAGE_AUTOCLOSE_CATEGORIES` (default `benign,reconnaissance,brute_force,policy_violation`) can auto-close; anything else gets `category_not_autoclosable`.
+* **Config validation (B6):** out-of-range or non-numeric values raise `ConfigError` (message names the variable and value, exit 2); a confidence threshold below 0.5 warns.
+* **`reveal` access control:** `TRIAGE_REVEAL_ALLOWLIST` names a 0600 file (owned by the caller) with one OS username per line; the OS user must be listed. Refusals are audited as `reveal_denied`; granted reveals record `os_user`. This is access control by OS account, not authentication.

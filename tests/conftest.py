@@ -68,4 +68,5 @@ def make_pipeline(store, audit, backend, **kw):  # type: ignore[no-untyped-def]
     from secure_triage.pipeline import Pipeline
     from secure_triage.policy import PolicyConfig
 
-    return Pipeline(backend, store, audit, Floor(), PolicyConfig(), kw.pop("max_chars", 8000), **kw)
+    cfg = kw.pop("cfg", None) or PolicyConfig()
+    return Pipeline(backend, store, audit, Floor(), cfg, kw.pop("max_chars", 8000), **kw)

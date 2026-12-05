@@ -40,7 +40,9 @@ def test_reveal_returns_identities_and_audits_first(store, audit) -> None:  # ty
     last = store.conn.execute("SELECT event, blob FROM audit ORDER BY seq DESC LIMIT 1").fetchone()
     assert last[0] == "reveal"
     payload = store.crypto.decrypt_audit(last[1])
-    assert payload == {"id": "R1", "actor": "alice", "reason": "incident IR-7"}
+    import getpass
+
+    assert payload == {"id": "R1", "actor": "alice", "os_user": getpass.getuser(), "reason": "incident IR-7"}
 
 
 def test_reveal_requires_reason_and_writes_nothing(store, audit) -> None:  # type: ignore[no-untyped-def]
@@ -148,10 +150,17 @@ def cli(
 
 
 def test_cli_end_to_end(tmp_path: Path) -> None:
+    import getpass
+
+    allow = tmp_path / "reveal-allow.txt"
+    allow.write_text(getpass.getuser() + "\n")
+    allow.chmod(0o600)
     env = {
         "TRIAGE_KEY_FILE": str(tmp_path / "key.bin"),
         "TRIAGE_DB": str(tmp_path / "triage.db"),
         "TRIAGE_OUT_DIR": str(tmp_path / "runs"),
+        "TRIAGE_REVEAL_ALLOWLIST": str(allow),
+        "TRIAGE_ENABLE_AUTOCLOSE": "1",  # this test exercises the sinks, which shadow mode (the default) silences
     }
     r = cli(["keygen", "--out", str(tmp_path / "key.bin")], env, tmp_path)
     assert r.returncode == 0, r.stderr
@@ -168,11 +177,13 @@ def test_cli_end_to_end(tmp_path: Path) -> None:
         ]
     )
     (tmp_path / "in.jsonl").write_text(alerts)
-    r = cli(["run", "--input", str(tmp_path / "in.jsonl"), "--concurrency", "2"], env, tmp_path)
+    r = cli(["run", "--input", str(tmp_path / "in.jsonl"), "--concurrency", "2", "--no-shadow"], env, tmp_path)
     assert r.returncode == 0 and "MOCK MODE" in r.stderr, r.stderr
     summary = json.loads(r.stdout.strip().splitlines()[-1])
     assert summary["processed"] == 3 and summary["decisions"]["page_human"] == 2
-    again = json.loads(cli(["run", "--input", "-"], env, tmp_path, stdin=alerts).stdout.strip().splitlines()[-1])
+    again = json.loads(
+        cli(["run", "--input", "-", "--no-shadow"], env, tmp_path, stdin=alerts).stdout.strip().splitlines()[-1]
+    )
     assert again["skipped_idempotent"] == 3
     q = cli(["queue", "--decision", "page_human", "--limit", "5"], env, tmp_path)
     assert q.returncode == 0 and q.stdout.count('"decision": "page_human"') == 2 and "amine.b" not in q.stdout

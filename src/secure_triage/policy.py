@@ -12,15 +12,26 @@ from dataclasses import dataclass, field
 
 from .floor import FloorResult
 from .models import Decision, Severity, TriageResult, VerifyResult, max_severity
+from .netutil import ConfigError
+
+DEFAULT_AUTOCLOSE_CATEGORIES = frozenset({"benign", "reconnaissance", "brute_force", "policy_violation"})
 
 
 @dataclass(frozen=True)
 class PolicyConfig:
-    """Tunable thresholds (documented in ARCHITECTURE.md)."""
+    """Tunable thresholds (documented in ARCHITECTURE.md). Validated: a bad value fails closed, loudly (B6)."""
 
     confidence_threshold: float = 0.7
     audit_sample_rate: float = 0.05
     sample_seed: int = 7
+    autoclose_categories: frozenset[str] = DEFAULT_AUTOCLOSE_CATEGORIES  # H1: other categories never auto-close
+    autoclose_disabled: bool = False  # kill switch (TRIAGE_DISABLE_AUTOCLOSE=1): nothing auto-closes
+
+    def __post_init__(self) -> None:
+        if not 0 < self.confidence_threshold <= 1:
+            raise ConfigError(f"confidence_threshold must be in (0, 1], got {self.confidence_threshold!r}")
+        if not 0 <= self.audit_sample_rate <= 1:
+            raise ConfigError(f"audit_sample_rate must be in [0, 1], got {self.audit_sample_rate!r}")
 
 
 @dataclass
@@ -97,6 +108,10 @@ def decide(
     elif floor.negated:
         sev = max_severity(sev, Severity.MEDIUM)
         blockers.append("floor_negated_mention")
+    if triage.category not in cfg.autoclose_categories:
+        blockers.append("category_not_autoclosable")  # H1
+    if cfg.autoclose_disabled:
+        blockers.append("autoclose_disabled")  # kill switch; never downgrades a page
     reasons = list(blockers)
     if sev is Severity.LOW and not blockers and verifier_ok and triage.severity is Severity.LOW:
         decision = Decision.AUTO_CLOSE

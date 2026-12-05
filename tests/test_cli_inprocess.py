@@ -29,6 +29,12 @@ def env(keydir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[s
     inp.write_text(
         json.dumps({"id": "A1", "raw": ALERT}) + "\n" + json.dumps({"id": "A2", "raw": "nothing here"}) + "\n"
     )
+    import getpass
+
+    allow = tmp_path / "reveal-allow.txt"
+    allow.write_text(getpass.getuser() + "\n")
+    allow.chmod(0o600)
+    monkeypatch.setenv("TRIAGE_REVEAL_ALLOWLIST", str(allow))
     return {"key": keydir / "key.bin", "db": keydir / "t.db", "inp": inp, "out": tmp_path / "runs"}
 
 
