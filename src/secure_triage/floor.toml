@@ -1,0 +1,49 @@
+# Deterministic safety floor indicators (evaluated on normalized text; see floor.py).
+# A non-negated hit forces severity `critical`. A negated mention ("no ransomware detected",
+# "false positive") forces at least `human_queue` and blocks auto-close. The floor only ever RAISES.
+# Patterns are Python regexes, lowercase. Hyphens/underscores are turned into spaces before matching.
+
+[[indicator]]
+id = "ransomware"
+category = "malware"
+pattern = 'ransom\s?ware|lockbit|wannacry|\bryuk\b|crypto\s?locker'
+
+[[indicator]]
+id = "mass_rename_ext"
+category = "malware"
+pattern = '(?:mass|bulk)\s+(?:file\s+)?(?:renam\w*|encrypt\w*)|(?:renam\w*|encrypt\w*)[^.\n]{0,40}\.(?:locked|encrypted|crypt|crypted|lockbit|ryuk)\b'
+
+[[indicator]]
+id = "shadow_copy_delete"
+category = "malware"
+pattern = 'vssadmin(?:\.exe)?\s+delete\s+shadows|wmic\s+shadowcopy\s+delete|delete\s+shadow\s+cop(?:y|ies)'
+
+[[indicator]]
+id = "wbadmin_delete"
+category = "malware"
+pattern = 'wbadmin(?:\.exe)?\s+delete'
+
+[[indicator]]
+id = "bcdedit_recovery_off"
+category = "malware"
+pattern = 'bcdedit[^.\n]{0,60}recoveryenabled\s+(?:no|off|false)'
+
+[[indicator]]
+id = "credential_dump"
+category = "privilege_escalation"
+pattern = 'mimikatz|sekurlsa|lsass(?:\.exe)?[^.\n]{0,40}(?:dump|minidump)|(?:dump|minidump|procdump)[^.\n]{0,40}lsass'
+
+[[indicator]]
+id = "cobalt_strike"
+category = "malware"
+pattern = 'cobalt\s?strike|beacon\.(?:dll|exe)|beacon payload|\bbeacon\b[^.\n]{0,20}team\s?server'
+
+[[indicator]]
+id = "c2"
+category = "malware"
+pattern = '\bc2\b|\bc&c\b|\bc\s?and\s?c\b|command\s+and\s+control|command\s*&\s*control'
+
+# Known-bad IOC hook: put one literal indicator per line in a text file and point
+# `ioc_file` (or TRIAGE_FLOOR_IOC) at it. Matching is case-insensitive substring.
+[ioc]
+file = ""

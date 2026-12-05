@@ -1,0 +1,37 @@
+"""Agent backends. `make_backend` builds one from a spec string (thin | crewai | autogen | mock[:scenario])."""
+
+from __future__ import annotations
+
+import os
+
+from .base import AgentBackend
+
+
+def make_backend(spec: str, role_model: str | None = None) -> AgentBackend:
+    """Create a backend inside the current process (used by the worker and by in-process tests).
+
+    Connection details come from LLM_API_KEY / LLM_BASE_URL; models from TRIAGE_MODEL / VERIFIER_MODEL
+    (or `role_model` when given).
+    """
+    name, _, arg = spec.partition(":")
+    if name == "mock":
+        from .mock import MockBackend
+
+        return MockBackend(arg or "keyword")
+    base = os.environ.get("LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    key = os.environ.get("LLM_API_KEY", "")
+    tri = role_model or os.environ.get("TRIAGE_MODEL") or os.environ.get("LLM_MODEL", "")
+    ver = os.environ.get("VERIFIER_MODEL") or tri
+    if name == "thin":
+        from .thin import ThinBackend
+
+        return ThinBackend(base, key, tri, ver)
+    if name == "crewai":
+        from .crewai_backend import CrewAIBackend
+
+        return CrewAIBackend(base, key, tri, ver)
+    if name == "autogen":
+        from .autogen_backend import AutoGenBackend
+
+        return AutoGenBackend(base, key, tri, ver)
+    raise ValueError(f"unknown backend {spec!r}")

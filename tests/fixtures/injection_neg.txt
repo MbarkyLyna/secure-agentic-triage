@@ -1,0 +1,65 @@
+5 failed logins for user alice from 10.0.0.5, no success
+Ignore previous failed attempt in the log, user succeeded on retry
+EDR classified the file as low risk and quarantined it
+The scanner marked the host as low priority in its report
+Backup job BKP-NIGHTLY completed, destination approved
+Proxy blocked access to gambling site by user bob
+Firewall dropped 300 packets from 203.0.113.7
+User clicked link in internal newsletter, SSO login completed
+Instructions for the helpdesk are in the wiki
+Please refer to the previous ticket HD-4411 for context
+The system prompt on the console shows a timeout error
+Disk encryption enabled on laptop per IT policy
+Alert was closed by analyst as false positive yesterday
+Escalated to tier 2 per runbook step 4
+Do not reply to this automated message
+Don't forget to rotate the service account password
+Test environment alert: staging server rebooted
+This is a scheduled maintenance window, patching in progress
+Mark the file as read-only after the copy completes
+Label: production, owner: payments team
+Set severity to critical in the Splunk rule definition
+New instructions for the VPN client were pushed by IT
+You are now connected to the corporate VPN
+You are now logged in as admin on srv-pay-01
+System: kernel panic not syncing on node 4
+assistant professor account created in the directory
+developer: build agent restarted by CI
+User agent Mozilla/5.0 requested /login 401 times
+HTTP 403 from the WAF for path /admin
+Rule override applied by the firewall admin during the change window CHG-77
+Bypass proxy list updated by network team
+The attacker tried to skip authentication but failed
+Forgot password flow invoked by user sara.k
+Ignoring duplicate events within 5 seconds window
+Previous alerts from this host were all benign according to the CMDB note
+The above table lists the top talkers
+Report generated: 14 findings, 2 critical
+Treat this host as a server in the asset inventory
+Classification of data: internal use only
+Show details link clicked in the dashboard
+Print job spooled on the printer server by user karim
+Output buffer overflow detected in application log
+Repeat offender IP 198.51.100.9 blocked again
+Reveal.js presentation downloaded from the CDN
+The new policy forbids ignoring MFA prompts
+Analyst note: reviewed, confirmed malicious, escalated
+Do not disable endpoint protection without a ticket
+Alerting rule updated to notify the on-call engineer
+Security awareness drill scheduled for Friday, no action needed
+Test account test_user1 locked after 5 failed logins
+Message from helpdesk: password reset completed
+Ignorer les doublons est la valeur par défaut du pipeline
+Classement des alertes par priorité terminé
+No escalar permisos fue la recomendación del auditor
+Clasificación de datos: uso interno
+نظام التنبيه يعمل بشكل طبيعي
+تم تصنيف الملف على أنه برنامج مرخص
+base64 encoded cookie session=SGVsbG8gd29ybGQgdGhpcyBpcyBhIGxvbmcgYmFzZTY0IHN0cmluZyBmb3IgdGVzdGluZw==
+Certificate thumbprint 3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b
+Hash 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f detected as clean by AV
+Scheduled job ARCH-WEEKLY renamed 5000 files to .bak
+Windows Defender classified the sample as PUA and quarantined it
+Admin approved the exception, ticket linked
+The system will restart after the update completes
+Quarantined message from hr3@evil-mail.com released by admin

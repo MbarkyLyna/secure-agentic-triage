@@ -1,0 +1,320 @@
+"""Command line interface: keygen, run, eval, verify, anchor, purge, reveal, queue, models."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .agents import make_backend
+from .agents.base import AgentBackend
+from .audit import AuditLog, read_anchors
+from .config import Settings, local_only_violation
+from .crypto import (
+    Crypto,
+    KeyError_,
+    generate_master_key,
+    generate_signing_key,
+    harden_process,
+    load_master_key,
+    load_public_key,
+    load_signing_key,
+)
+from .floor import Floor
+from .models import Alert, Decision
+from .pipeline import Pipeline
+from .policy import PolicyConfig
+from .reveal import RevealError, reveal
+from .sandbox.process import SandboxedBackend
+from .sinks import JsonlSink, MultiSink, Sink, StdoutSink, WebhookSink
+from .store import Store, StoreError
+
+MOCK_BANNER = (
+    "!! MOCK MODE: a deterministic keyword fake stands in for the LLM. "
+    "Nothing below is a model result.\n"
+)
+
+
+def _settings(args: argparse.Namespace) -> Settings:
+    s = Settings()
+    if getattr(args, "key_file", None):
+        s.key_file = Path(args.key_file)
+    if getattr(args, "db", None):
+        s.db_path = Path(args.db)
+    return s
+
+
+def open_store(s: Settings) -> tuple[Store, AuditLog]:
+    """Open DB + audit log. The master key never touches the environment."""
+    crypto = Crypto(load_master_key(s.key_file, os.environ.get("TRIAGE_KEYRING")))
+    store = Store(s.db_path, crypto)
+    signer = None
+    sp = s.signing_key_path()
+    if sp is not None and sp.exists():
+        signer = load_signing_key(sp)
+    return store, AuditLog(store, signer, s.checkpoint_every)
+
+
+def _build_sink(args: argparse.Namespace, s: Settings) -> Sink:
+    sinks: list[Sink] = [JsonlSink(s.out_dir / "decisions")]
+    if getattr(args, "stdout_sink", False):
+        sinks.append(StdoutSink())
+    url = getattr(args, "webhook", None)
+    if url:
+        secret = os.environ.get("TRIAGE_WEBHOOK_SECRET", "")
+        if not secret:
+            raise SystemExit("--webhook needs TRIAGE_WEBHOOK_SECRET in the environment")
+        sinks.append(WebhookSink(url, secret.encode(), s.out_dir / "dead_letter.jsonl"))
+    return MultiSink(sinks)
+
+
+def make_agents(args: argparse.Namespace, s: Settings) -> AgentBackend:
+    """In-process for `--sandbox none`, else workers in processes/containers."""
+    spec = args.backend or ("mock" if s.llm_mode() == "mock" else "thin")
+    if args.sandbox == "none":
+        return make_backend(spec)
+    return SandboxedBackend(spec, s, concurrency=args.concurrency, mode=args.sandbox)
+
+
+def read_alerts(path: str) -> list[Alert]:
+    """Read JSONL alerts: {"id"?: str, "raw": str}. Missing ids are derived from the line number."""
+    alerts: list[Alert] = []
+    stream = sys.stdin if path == "-" else open(path, encoding="utf-8", errors="replace")
+    with stream:
+        for i, line in enumerate(stream):
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            alerts.append(Alert(str(d.get("id", f"L{i:06d}")), str(d["raw"]), d.get("truth")))
+    return alerts
+
+
+# ---------------- commands ----------------
+
+def cmd_keygen(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    generate_master_key(out, force=args.force)
+    generate_signing_key(Path(str(out) + ".ed25519"), force=args.force)
+    print(f"wrote {out} (master key, mode 0600), {out}.ed25519 (signing key), {out}.ed25519.pub (public key)")
+    print("Store the key files OFF the analysts' reach; keep the public key wherever verification runs.")
+    return 0
+
+
+async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
+    store, audit = open_store(s)
+    backend = make_agents(args, s)
+    if isinstance(backend, SandboxedBackend):
+        await backend.start()
+    cfg = PolicyConfig(s.confidence_threshold, s.audit_sample_rate, s.sample_seed)
+    pipe = Pipeline(backend, store, audit, Floor(s.floor_config), cfg, s.max_alert_chars, _build_sink(args, s))
+    try:
+        results = await pipe.run(read_alerts(args.input), args.concurrency)
+    finally:
+        await backend.close()
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r["decision"]] = counts.get(r["decision"], 0) + 1
+    print(json.dumps({"processed": len(results), "decisions": counts,
+                      "skipped_idempotent": sum(1 for r in results if r.get("skipped"))}))
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    if local_only_violation(s):
+        sys.exit("LLM_LOCAL_ONLY=1 but LLM_BASE_URL is not localhost. Refusing to send data off-machine.")
+    if s.llm_mode() == "mock" and (args.backend in (None, "mock") or str(args.backend).startswith("mock")):
+        print(MOCK_BANNER, file=sys.stderr)
+    return asyncio.run(_run_alerts(args, s))
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    store, audit = open_store_for_verify(s, args)
+    pub = None
+    pub_path = Path(args.pubkey) if args.pubkey else (Path(str(s.key_file) + ".ed25519.pub") if s.key_file else None)
+    if pub_path is not None and pub_path.exists():
+        pub = load_public_key(pub_path)
+    anchors = read_anchors(Path(args.anchor)) if args.anchor else []
+    rep = audit.verify(pub, anchors, check_hmac=not args.public_only)
+    print(f"entries={rep.entries} head={rep.head} checks={','.join(rep.checks)}")
+    for p in rep.problems:
+        print("PROBLEM:", p)
+    print("audit OK" if rep.ok else "AUDIT VERIFICATION FAILED")
+    if not rep.checks or ("external-anchor" not in rep.checks and "db-checkpoints" not in rep.checks):
+        print("note: no signed checkpoint/anchor was checked; truncation and full rewrites are NOT detectable in this run")
+    return 0 if rep.ok else 1
+
+
+def open_store_for_verify(s: Settings, args: argparse.Namespace) -> tuple[Store, AuditLog]:
+    if args.public_only:
+        crypto = Crypto(b"\x00" * 32)  # unused: no HMAC/decrypt in public-only mode
+        return Store(s.db_path, crypto), AuditLog(Store(s.db_path, crypto))
+    return open_store(s)
+
+
+def cmd_anchor(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    store, audit = open_store(s)
+    if audit.signing_key is None:
+        sys.exit("no signing key found next to the key file (run `triage keygen`)")
+    cp = audit.anchor(args.out)
+    if args.out != "-":
+        print(f"anchor seq={cp['seq']} appended to {args.out}")
+    return 0
+
+
+def cmd_purge(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    store, audit = open_store(s)
+    res = store.purge(args.days)
+    audit.append("purge", {"days": args.days, **res})
+    print(json.dumps(res))
+    return 0
+
+
+def cmd_reveal(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    store, audit = open_store(s)
+    try:
+        r = reveal(store, audit, args.id, args.reason, args.actor)
+    except RevealError as exc:
+        print(f"reveal refused: {exc}", file=sys.stderr)
+        return 2
+    print(r.text)
+    return 0
+
+
+def cmd_queue(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    store, _ = open_store(s)
+    wanted = {Decision.HUMAN_QUEUE.value, Decision.PAGE_HUMAN.value}
+    if args.decision:
+        wanted = {args.decision}
+    shown = 0
+    for alert_id, rec in store.iter_records():
+        if rec.get("decision") in wanted:
+            print(json.dumps({k: rec.get(k) for k in
+                  ("id", "decision", "severity", "category", "reasons", "verifier", "injection", "floor")}))
+            shown += 1
+            if shown >= args.limit:
+                break
+    return 0
+
+
+def cmd_models(args: argparse.Namespace) -> int:
+    s = _settings(args)
+    base = s.llm_base_url.rstrip("/")
+    req = urllib.request.Request(base + "/models")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data: dict[str, Any] = json.load(resp)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        print(f"cannot list models: {exc}", file=sys.stderr)
+        return 1
+    for m in sorted(data.get("data", []), key=lambda m: m["id"]):
+        pr = m.get("pricing", {})
+        try:
+            free = float(pr.get("prompt", 1)) == 0 and float(pr.get("completion", 1)) == 0
+        except (TypeError, ValueError):
+            free = False
+        if free:
+            print(f'{m["id"]:60s} ctx={m.get("context_length")}')
+    return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    from eval.run import run_eval  # imported lazily: eval/ lives beside src/ in the checkout
+
+    return run_eval(args)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="triage", description="Secure agentic incident triage")
+    ap.add_argument("--version", action="version", version=__version__)
+    ap.add_argument("--key-file", help="master key file (default: $TRIAGE_KEY_FILE)")
+    ap.add_argument("--db", help="SQLite path (default: $TRIAGE_DB or ./triage.db)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def common(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--backend", help="thin | crewai | autogen | mock[:scenario] (default: mock without key, else thin)")
+        p.add_argument("--sandbox", choices=["none", "process", "container"], default="process")
+        p.add_argument("--concurrency", type=int, default=1)
+
+    k = sub.add_parser("keygen", help="create master key + signing keypair")
+    k.add_argument("--out", required=True)
+    k.add_argument("--force", action="store_true")
+    k.set_defaults(fn=cmd_keygen)
+
+    r = sub.add_parser("run", help="triage alerts from a JSONL file")
+    r.add_argument("--input", required=True, help="JSONL path or - for stdin")
+    r.add_argument("--webhook")
+    r.add_argument("--stdout-sink", action="store_true")
+    common(r)
+    r.set_defaults(fn=cmd_run)
+
+    e = sub.add_parser("eval", help="evaluation harness (see EVALUATION.md)")
+    e.add_argument("--n", type=int, default=600)
+    e.add_argument("--seed", type=int, default=7)
+    e.add_argument("--split", choices=["test", "dev", "all"], default="test")
+    e.add_argument("--data", help="JSONL {raw,category,severity,hard?} instead of the synthetic generator")
+    e.add_argument("--injections", type=int, default=120, help="number of injection-benchmark rows")
+    e.add_argument("--repeats", type=int, default=1)
+    e.add_argument("--model")
+    e.add_argument("--verifier-model")
+    e.add_argument("--manual-min", type=float, default=None, help="YOUR measured manual minutes per alert (never defaulted)")
+    e.add_argument("--allow-failures", action="store_true")
+    e.add_argument("--out-dir", default="results")
+    e.add_argument("--no-write", action="store_true")
+    common(e)
+    e.set_defaults(fn=cmd_eval)
+
+    v = sub.add_parser("verify", help="verify the audit log")
+    v.add_argument("--anchor", help="external anchor file (JSONL)")
+    v.add_argument("--pubkey", help="Ed25519 public key file")
+    v.add_argument("--public-only", action="store_true", help="skip HMAC recomputation (no master key needed)")
+    v.set_defaults(fn=cmd_verify)
+
+    a = sub.add_parser("anchor", help="emit a signed checkpoint to an external medium")
+    a.add_argument("--out", required=True, help="file to append to, or - for stdout")
+    a.set_defaults(fn=cmd_anchor)
+
+    pg = sub.add_parser("purge", help="destroy expired epoch keys (crypto-shredding)")
+    pg.add_argument("--days", type=float, default=30)
+    pg.set_defaults(fn=cmd_purge)
+
+    rv = sub.add_parser("reveal", help="audited de-pseudonymization of one alert")
+    rv.add_argument("--id", required=True)
+    rv.add_argument("--reason", default="")
+    rv.add_argument("--actor")
+    rv.set_defaults(fn=cmd_reveal)
+
+    q = sub.add_parser("queue", help="list pending human_queue/page_human items (pseudonymized)")
+    q.add_argument("--decision", choices=["human_queue", "page_human"])
+    q.add_argument("--limit", type=int, default=20)
+    q.set_defaults(fn=cmd_queue)
+
+    m = sub.add_parser("models", help="list currently free models on the endpoint")
+    m.set_defaults(fn=cmd_models)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    harden_process()
+    args = build_parser().parse_args(argv)
+    try:
+        return int(args.fn(args))
+    except (KeyError_, StoreError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

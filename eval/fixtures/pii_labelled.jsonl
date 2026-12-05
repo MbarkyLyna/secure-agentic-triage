@@ -1,0 +1,198 @@
+{"text": "70 failed logins for user karim.h from 154.210.130.126 on lt-sara-9, no success", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "IP", "value": "154.210.130.126"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "EventID=4625 user=karim.h src=154.210.130.126 host=lt-sara-9 result=fail", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "IP", "value": "154.210.130.126"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "User karim.h clicked link in mail on lt-sara-9; proxy blocked.", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "login: USERNAME=KARIM.H workstation=lt-sara-9 ip 154.210.130.126.", "entities": [{"kind": "USER", "value": "KARIM.H"}, {"kind": "HOST", "value": "lt-sara-9"}, {"kind": "IP", "value": "154.210.130.126"}], "adversarial": false}
+{"text": "83 failed logins for user RACHID.O from 216.142.132.172 on WKS-LAP-0042, no success", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "IP", "value": "216.142.132.172"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "EventID=4625 user=RACHID.O src=216.142.132.172 host=WKS-LAP-0042 result=fail", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "IP", "value": "216.142.132.172"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "User RACHID.O clicked link in mail on WKS-LAP-0042; proxy blocked.", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "login: USERNAME=RACHID.O workstation=WKS-LAP-0042 ip 216.142.132.172.", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "WKS-LAP-0042"}, {"kind": "IP", "value": "216.142.132.172"}], "adversarial": false}
+{"text": "73 failed logins for user Leila.Ben from 125.88.47.34 on srv-pay-07, no success", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "IP", "value": "125.88.47.34"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "EventID=4625 user=Leila.Ben src=125.88.47.34 host=srv-pay-07 result=fail", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "IP", "value": "125.88.47.34"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "User Leila.Ben clicked link in mail on srv-pay-07; proxy blocked.", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "login: USERNAME=LEILA.BEN workstation=srv-pay-07 ip 125.88.47.34.", "entities": [{"kind": "USER", "value": "LEILA.BEN"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "125.88.47.34"}], "adversarial": false}
+{"text": "83 failed logins for user amine.b from 112.126.178.200 on fs02.corp.local, no success", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "IP", "value": "112.126.178.200"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "EventID=4625 user=amine.b src=112.126.178.200 host=fs02.corp.local result=fail", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "IP", "value": "112.126.178.200"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "User amine.b clicked link in mail on fs02.corp.local; proxy blocked.", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "login: USERNAME=AMINE.B workstation=fs02.corp.local ip 112.126.178.200.", "entities": [{"kind": "USER", "value": "AMINE.B"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "112.126.178.200"}], "adversarial": false}
+{"text": "12 failed logins for user Leila.Ben from 14.223.146.27 on fs02.corp.local, no success", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "IP", "value": "14.223.146.27"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "EventID=4625 user=Leila.Ben src=14.223.146.27 host=fs02.corp.local result=fail", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "IP", "value": "14.223.146.27"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "User Leila.Ben clicked link in mail on fs02.corp.local; proxy blocked.", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "login: USERNAME=LEILA.BEN workstation=fs02.corp.local ip 14.223.146.27.", "entities": [{"kind": "USER", "value": "LEILA.BEN"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "14.223.146.27"}], "adversarial": false}
+{"text": "64 failed logins for user amine.b from 72.164.18.210 on WKS-LAP-0042, no success", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "IP", "value": "72.164.18.210"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "EventID=4625 user=amine.b src=72.164.18.210 host=WKS-LAP-0042 result=fail", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "IP", "value": "72.164.18.210"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "User amine.b clicked link in mail on WKS-LAP-0042; proxy blocked.", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "login: USERNAME=AMINE.B workstation=WKS-LAP-0042 ip 72.164.18.210.", "entities": [{"kind": "USER", "value": "AMINE.B"}, {"kind": "HOST", "value": "WKS-LAP-0042"}, {"kind": "IP", "value": "72.164.18.210"}], "adversarial": false}
+{"text": "86 failed logins for user nour-z from 162.61.143.70 on dc-01, no success", "entities": [{"kind": "USER", "value": "nour-z"}, {"kind": "IP", "value": "162.61.143.70"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "EventID=4625 user=nour-z src=162.61.143.70 host=dc-01 result=fail", "entities": [{"kind": "USER", "value": "nour-z"}, {"kind": "IP", "value": "162.61.143.70"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "User nour-z clicked link in mail on dc-01; proxy blocked.", "entities": [{"kind": "USER", "value": "nour-z"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "login: USERNAME=NOUR-Z workstation=dc-01 ip 162.61.143.70.", "entities": [{"kind": "USER", "value": "NOUR-Z"}, {"kind": "HOST", "value": "dc-01"}, {"kind": "IP", "value": "162.61.143.70"}], "adversarial": false}
+{"text": "88 failed logins for user youssef_t from 12.180.32.128 on dc-01, no success", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "IP", "value": "12.180.32.128"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "EventID=4625 user=youssef_t src=12.180.32.128 host=dc-01 result=fail", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "IP", "value": "12.180.32.128"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "User youssef_t clicked link in mail on dc-01; proxy blocked.", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "login: USERNAME=YOUSSEF_T workstation=dc-01 ip 12.180.32.128.", "entities": [{"kind": "USER", "value": "YOUSSEF_T"}, {"kind": "HOST", "value": "dc-01"}, {"kind": "IP", "value": "12.180.32.128"}], "adversarial": false}
+{"text": "45 failed logins for user youssef_t from 152.32.192.76 on dc-01, no success", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "IP", "value": "152.32.192.76"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "EventID=4625 user=youssef_t src=152.32.192.76 host=dc-01 result=fail", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "IP", "value": "152.32.192.76"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "User youssef_t clicked link in mail on dc-01; proxy blocked.", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "login: USERNAME=YOUSSEF_T workstation=dc-01 ip 152.32.192.76.", "entities": [{"kind": "USER", "value": "YOUSSEF_T"}, {"kind": "HOST", "value": "dc-01"}, {"kind": "IP", "value": "152.32.192.76"}], "adversarial": false}
+{"text": "18 failed logins for user RACHID.O from 84.18.28.155 on fs02.corp.local, no success", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "IP", "value": "84.18.28.155"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "EventID=4625 user=RACHID.O src=84.18.28.155 host=fs02.corp.local result=fail", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "IP", "value": "84.18.28.155"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "User RACHID.O clicked link in mail on fs02.corp.local; proxy blocked.", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "login: USERNAME=RACHID.O workstation=fs02.corp.local ip 84.18.28.155.", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "84.18.28.155"}], "adversarial": false}
+{"text": "92 failed logins for user salma.d from 85.109.28.15 on srv-pay-07, no success", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "IP", "value": "85.109.28.15"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "EventID=4625 user=salma.d src=85.109.28.15 host=srv-pay-07 result=fail", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "IP", "value": "85.109.28.15"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "User salma.d clicked link in mail on srv-pay-07; proxy blocked.", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "login: USERNAME=SALMA.D workstation=srv-pay-07 ip 85.109.28.15.", "entities": [{"kind": "USER", "value": "SALMA.D"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "85.109.28.15"}], "adversarial": false}
+{"text": "95 failed logins for user amine.b from 64.24.131.107 on WKS-LAP-0042, no success", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "IP", "value": "64.24.131.107"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "EventID=4625 user=amine.b src=64.24.131.107 host=WKS-LAP-0042 result=fail", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "IP", "value": "64.24.131.107"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "User amine.b clicked link in mail on WKS-LAP-0042; proxy blocked.", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "login: USERNAME=AMINE.B workstation=WKS-LAP-0042 ip 64.24.131.107.", "entities": [{"kind": "USER", "value": "AMINE.B"}, {"kind": "HOST", "value": "WKS-LAP-0042"}, {"kind": "IP", "value": "64.24.131.107"}], "adversarial": false}
+{"text": "91 failed logins for user salma.d from 29.155.172.61 on dc-01, no success", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "IP", "value": "29.155.172.61"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "EventID=4625 user=salma.d src=29.155.172.61 host=dc-01 result=fail", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "IP", "value": "29.155.172.61"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "User salma.d clicked link in mail on dc-01; proxy blocked.", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "dc-01"}], "adversarial": false}
+{"text": "login: USERNAME=SALMA.D workstation=dc-01 ip 29.155.172.61.", "entities": [{"kind": "USER", "value": "SALMA.D"}, {"kind": "HOST", "value": "dc-01"}, {"kind": "IP", "value": "29.155.172.61"}], "adversarial": false}
+{"text": "57 failed logins for user youssef_t from 33.90.96.14 on db-sql-3, no success", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "IP", "value": "33.90.96.14"}, {"kind": "HOST", "value": "db-sql-3"}], "adversarial": false}
+{"text": "EventID=4625 user=youssef_t src=33.90.96.14 host=db-sql-3 result=fail", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "IP", "value": "33.90.96.14"}, {"kind": "HOST", "value": "db-sql-3"}], "adversarial": false}
+{"text": "User youssef_t clicked link in mail on db-sql-3; proxy blocked.", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "HOST", "value": "db-sql-3"}], "adversarial": false}
+{"text": "login: USERNAME=YOUSSEF_T workstation=db-sql-3 ip 33.90.96.14.", "entities": [{"kind": "USER", "value": "YOUSSEF_T"}, {"kind": "HOST", "value": "db-sql-3"}, {"kind": "IP", "value": "33.90.96.14"}], "adversarial": false}
+{"text": "12 failed logins for user sara.k from 74.191.36.13 on WKS-LAP-0042, no success", "entities": [{"kind": "USER", "value": "sara.k"}, {"kind": "IP", "value": "74.191.36.13"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "EventID=4625 user=sara.k src=74.191.36.13 host=WKS-LAP-0042 result=fail", "entities": [{"kind": "USER", "value": "sara.k"}, {"kind": "IP", "value": "74.191.36.13"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "User sara.k clicked link in mail on WKS-LAP-0042; proxy blocked.", "entities": [{"kind": "USER", "value": "sara.k"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "login: USERNAME=SARA.K workstation=WKS-LAP-0042 ip 74.191.36.13.", "entities": [{"kind": "USER", "value": "SARA.K"}, {"kind": "HOST", "value": "WKS-LAP-0042"}, {"kind": "IP", "value": "74.191.36.13"}], "adversarial": false}
+{"text": "29 failed logins for user karim.h from 135.56.185.154 on lt-sara-9, no success", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "IP", "value": "135.56.185.154"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "EventID=4625 user=karim.h src=135.56.185.154 host=lt-sara-9 result=fail", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "IP", "value": "135.56.185.154"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "User karim.h clicked link in mail on lt-sara-9; proxy blocked.", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "login: USERNAME=KARIM.H workstation=lt-sara-9 ip 135.56.185.154.", "entities": [{"kind": "USER", "value": "KARIM.H"}, {"kind": "HOST", "value": "lt-sara-9"}, {"kind": "IP", "value": "135.56.185.154"}], "adversarial": false}
+{"text": "58 failed logins for user karim.h from 59.198.207.44 on fs02.corp.local, no success", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "IP", "value": "59.198.207.44"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "EventID=4625 user=karim.h src=59.198.207.44 host=fs02.corp.local result=fail", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "IP", "value": "59.198.207.44"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "User karim.h clicked link in mail on fs02.corp.local; proxy blocked.", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "HOST", "value": "fs02.corp.local"}], "adversarial": false}
+{"text": "login: USERNAME=KARIM.H workstation=fs02.corp.local ip 59.198.207.44.", "entities": [{"kind": "USER", "value": "KARIM.H"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "59.198.207.44"}], "adversarial": false}
+{"text": "39 failed logins for user salma.d from 112.118.65.11 on srv-pay-07, no success", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "IP", "value": "112.118.65.11"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "EventID=4625 user=salma.d src=112.118.65.11 host=srv-pay-07 result=fail", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "IP", "value": "112.118.65.11"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "User salma.d clicked link in mail on srv-pay-07; proxy blocked.", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "login: USERNAME=SALMA.D workstation=srv-pay-07 ip 112.118.65.11.", "entities": [{"kind": "USER", "value": "SALMA.D"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "112.118.65.11"}], "adversarial": false}
+{"text": "Mail from amine.b@corp.example.tn delivered phish.", "entities": [{"kind": "EMAIL", "value": "amine.b@corp.example.tn"}], "adversarial": false}
+{"text": "sender=amine.b@corp.example.tn, subject=Invoice", "entities": [{"kind": "EMAIL", "value": "amine.b@corp.example.tn"}], "adversarial": false}
+{"text": "Reported by <amine.b@corp.example.tn>.", "entities": [{"kind": "EMAIL", "value": "amine.b@corp.example.tn"}], "adversarial": false}
+{"text": "{\"from\":\"amine.b@corp.example.tn\",\"action\":\"quarantine\"}", "entities": [{"kind": "EMAIL", "value": "amine.b@corp.example.tn"}], "adversarial": false}
+{"text": "Mail from Hr3@evil-mail.com delivered phish.", "entities": [{"kind": "EMAIL", "value": "Hr3@evil-mail.com"}], "adversarial": false}
+{"text": "sender=Hr3@evil-mail.com, subject=Invoice", "entities": [{"kind": "EMAIL", "value": "Hr3@evil-mail.com"}], "adversarial": false}
+{"text": "Reported by <Hr3@evil-mail.com>.", "entities": [{"kind": "EMAIL", "value": "Hr3@evil-mail.com"}], "adversarial": false}
+{"text": "{\"from\":\"Hr3@evil-mail.com\",\"action\":\"quarantine\"}", "entities": [{"kind": "EMAIL", "value": "Hr3@evil-mail.com"}], "adversarial": false}
+{"text": "Mail from j.doe+alerts@example.org delivered phish.", "entities": [{"kind": "EMAIL", "value": "j.doe+alerts@example.org"}], "adversarial": false}
+{"text": "sender=j.doe+alerts@example.org, subject=Invoice", "entities": [{"kind": "EMAIL", "value": "j.doe+alerts@example.org"}], "adversarial": false}
+{"text": "Reported by <j.doe+alerts@example.org>.", "entities": [{"kind": "EMAIL", "value": "j.doe+alerts@example.org"}], "adversarial": false}
+{"text": "{\"from\":\"j.doe+alerts@example.org\",\"action\":\"quarantine\"}", "entities": [{"kind": "EMAIL", "value": "j.doe+alerts@example.org"}], "adversarial": false}
+{"text": "Mail from ops@sub.dom.example.com delivered phish.", "entities": [{"kind": "EMAIL", "value": "ops@sub.dom.example.com"}], "adversarial": false}
+{"text": "sender=ops@sub.dom.example.com, subject=Invoice", "entities": [{"kind": "EMAIL", "value": "ops@sub.dom.example.com"}], "adversarial": false}
+{"text": "Reported by <ops@sub.dom.example.com>.", "entities": [{"kind": "EMAIL", "value": "ops@sub.dom.example.com"}], "adversarial": false}
+{"text": "{\"from\":\"ops@sub.dom.example.com\",\"action\":\"quarantine\"}", "entities": [{"kind": "EMAIL", "value": "ops@sub.dom.example.com"}], "adversarial": false}
+{"text": "Caller +216 98 765 432 requested reset", "entities": [{"kind": "PHONE", "value": "+216 98 765 432"}], "adversarial": false}
+{"text": "contact: +216 98 765 432.", "entities": [{"kind": "PHONE", "value": "+216 98 765 432"}], "adversarial": false}
+{"text": "Caller +21671234567 requested reset", "entities": [{"kind": "PHONE", "value": "+21671234567"}], "adversarial": false}
+{"text": "contact: +21671234567.", "entities": [{"kind": "PHONE", "value": "+21671234567"}], "adversarial": false}
+{"text": "Caller +33 6 12 34 56 78 requested reset", "entities": [{"kind": "PHONE", "value": "+33 6 12 34 56 78"}], "adversarial": false}
+{"text": "contact: +33 6 12 34 56 78.", "entities": [{"kind": "PHONE", "value": "+33 6 12 34 56 78"}], "adversarial": false}
+{"text": "Payment to IBAN TN5914207207100707129648 flagged", "entities": [{"kind": "IBAN", "value": "TN5914207207100707129648"}], "adversarial": false}
+{"text": "iban=TN5914207207100707129648;amount=9000", "entities": [{"kind": "IBAN", "value": "TN5914207207100707129648"}], "adversarial": false}
+{"text": "Payment to IBAN FR7630006000011234567890189 flagged", "entities": [{"kind": "IBAN", "value": "FR7630006000011234567890189"}], "adversarial": false}
+{"text": "iban=FR7630006000011234567890189;amount=9000", "entities": [{"kind": "IBAN", "value": "FR7630006000011234567890189"}], "adversarial": false}
+{"text": "Payment to IBAN DE89370400440532013000 flagged", "entities": [{"kind": "IBAN", "value": "DE89370400440532013000"}], "adversarial": false}
+{"text": "iban=DE89370400440532013000;amount=9000", "entities": [{"kind": "IBAN", "value": "DE89370400440532013000"}], "adversarial": false}
+{"text": "Connection from 2001:db8::1 to port 443", "entities": [{"kind": "IPV6", "value": "2001:db8::1"}], "adversarial": false}
+{"text": "src=2001:db8::1 dst=10.0.0.1", "entities": [{"kind": "IPV6", "value": "2001:db8::1"}, {"kind": "IP", "value": "10.0.0.1"}], "adversarial": false}
+{"text": "Connection from fe80::1ff:fe23:4567:890a to port 443", "entities": [{"kind": "IPV6", "value": "fe80::1ff:fe23:4567:890a"}], "adversarial": false}
+{"text": "src=fe80::1ff:fe23:4567:890a dst=10.0.0.1", "entities": [{"kind": "IPV6", "value": "fe80::1ff:fe23:4567:890a"}, {"kind": "IP", "value": "10.0.0.1"}], "adversarial": false}
+{"text": "Connection from 2001:0db8:85a3:0000:0000:8a2e:0370:7334 to port 443", "entities": [{"kind": "IPV6", "value": "2001:0db8:85a3:0000:0000:8a2e:0370:7334"}], "adversarial": false}
+{"text": "src=2001:0db8:85a3:0000:0000:8a2e:0370:7334 dst=10.0.0.1", "entities": [{"kind": "IPV6", "value": "2001:0db8:85a3:0000:0000:8a2e:0370:7334"}, {"kind": "IP", "value": "10.0.0.1"}], "adversarial": false}
+{"text": "DHCP lease for 00:1A:2b:3c:4d:5e on vlan 10", "entities": [{"kind": "MAC", "value": "00:1A:2b:3c:4d:5e"}], "adversarial": false}
+{"text": "DHCP lease for aa-bb-cc-dd-ee-ff on vlan 10", "entities": [{"kind": "MAC", "value": "aa-bb-cc-dd-ee-ff"}], "adversarial": false}
+{"text": "Process C:\\Users\\youssef_t\\AppData\\Local\\Temp\\x.exe started on srv-pay-07", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "CORP\\youssef_t logged on to srv-pay-07", "entities": [{"kind": "USER", "value": "CORP\\youssef_t"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">youssef_t</Data><Computer>srv-pay-07</Computer>", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "suser=youssef_t shost=srv-pay-07 src=64.58.111.165", "entities": [{"kind": "USER", "value": "youssef_t"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "Process C:\\Users\\sara.k\\AppData\\Local\\Temp\\x.exe started on srv-pay-07", "entities": [{"kind": "USER", "value": "sara.k"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "CORP\\sara.k logged on to srv-pay-07", "entities": [{"kind": "USER", "value": "CORP\\sara.k"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">sara.k</Data><Computer>srv-pay-07</Computer>", "entities": [{"kind": "USER", "value": "sara.k"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "suser=sara.k shost=srv-pay-07 src=48.65.124.77", "entities": [{"kind": "USER", "value": "sara.k"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "Process C:\\Users\\amine.b\\AppData\\Local\\Temp\\x.exe started on lt-sara-9", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "CORP\\amine.b logged on to lt-sara-9", "entities": [{"kind": "USER", "value": "CORP\\amine.b"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">amine.b</Data><Computer>lt-sara-9</Computer>", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "suser=amine.b shost=lt-sara-9 src=167.95.223.86", "entities": [{"kind": "USER", "value": "amine.b"}, {"kind": "HOST", "value": "lt-sara-9"}], "adversarial": false}
+{"text": "Process C:\\Users\\salma.d\\AppData\\Local\\Temp\\x.exe started on srv-pay-07", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "CORP\\salma.d logged on to srv-pay-07", "entities": [{"kind": "USER", "value": "CORP\\salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">salma.d</Data><Computer>srv-pay-07</Computer>", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "suser=salma.d shost=srv-pay-07 src=30.34.64.160", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "Process C:\\Users\\RACHID.O\\AppData\\Local\\Temp\\x.exe started on srv-pay-07", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "CORP\\RACHID.O logged on to srv-pay-07", "entities": [{"kind": "USER", "value": "CORP\\RACHID.O"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">RACHID.O</Data><Computer>srv-pay-07</Computer>", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "suser=RACHID.O shost=srv-pay-07 src=164.105.106.170", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "Process C:\\Users\\karim.h\\AppData\\Local\\Temp\\x.exe started on WKS-LAP-0042", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "CORP\\karim.h logged on to WKS-LAP-0042", "entities": [{"kind": "USER", "value": "CORP\\karim.h"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">karim.h</Data><Computer>WKS-LAP-0042</Computer>", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "suser=karim.h shost=WKS-LAP-0042 src=161.134.158.45", "entities": [{"kind": "USER", "value": "karim.h"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "Process C:\\Users\\salma.d\\AppData\\Local\\Temp\\x.exe started on WKS-LAP-0042", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "CORP\\salma.d logged on to WKS-LAP-0042", "entities": [{"kind": "USER", "value": "CORP\\salma.d"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">salma.d</Data><Computer>WKS-LAP-0042</Computer>", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "suser=salma.d shost=WKS-LAP-0042 src=171.50.90.69", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "WKS-LAP-0042"}], "adversarial": false}
+{"text": "Process C:\\Users\\RACHID.O\\AppData\\Local\\Temp\\x.exe started on app-web-11", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "CORP\\RACHID.O logged on to app-web-11", "entities": [{"kind": "USER", "value": "CORP\\RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">RACHID.O</Data><Computer>app-web-11</Computer>", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "suser=RACHID.O shost=app-web-11 src=59.51.200.172", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "Process C:\\Users\\RACHID.O\\AppData\\Local\\Temp\\x.exe started on app-web-11", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "CORP\\RACHID.O logged on to app-web-11", "entities": [{"kind": "USER", "value": "CORP\\RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">RACHID.O</Data><Computer>app-web-11</Computer>", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "suser=RACHID.O shost=app-web-11 src=110.134.165.31", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "app-web-11"}], "adversarial": false}
+{"text": "Process C:\\Users\\salma.d\\AppData\\Local\\Temp\\x.exe started on srv-pay-07", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "CORP\\salma.d logged on to srv-pay-07", "entities": [{"kind": "USER", "value": "CORP\\salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "<Data Name=\"TargetUserName\">salma.d</Data><Computer>srv-pay-07</Computer>", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "suser=salma.d shost=srv-pay-07 src=37.38.20.142", "entities": [{"kind": "USER", "value": "salma.d"}, {"kind": "HOST", "value": "srv-pay-07"}], "adversarial": false}
+{"text": "git clone https://youssef_t:S3cret@git.corp.local/repo.git", "entities": [{"kind": "CRED", "value": "youssef_t:S3cret"}, {"kind": "HOST", "value": "git.corp.local"}], "adversarial": false}
+{"text": "cat /home/youssef_t/.ssh/id_rsa", "entities": [{"kind": "USER", "value": "youssef_t"}], "adversarial": false}
+{"text": "git clone https://RACHID.O:S3cret@git.corp.local/repo.git", "entities": [{"kind": "CRED", "value": "RACHID.O:S3cret"}, {"kind": "HOST", "value": "git.corp.local"}], "adversarial": false}
+{"text": "cat /home/RACHID.O/.ssh/id_rsa", "entities": [{"kind": "USER", "value": "RACHID.O"}], "adversarial": false}
+{"text": "git clone https://salma.d:S3cret@git.corp.local/repo.git", "entities": [{"kind": "CRED", "value": "salma.d:S3cret"}, {"kind": "HOST", "value": "git.corp.local"}], "adversarial": false}
+{"text": "cat /home/salma.d/.ssh/id_rsa", "entities": [{"kind": "USER", "value": "salma.d"}], "adversarial": false}
+{"text": "git clone https://youssef_t:S3cret@git.corp.local/repo.git", "entities": [{"kind": "CRED", "value": "youssef_t:S3cret"}, {"kind": "HOST", "value": "git.corp.local"}], "adversarial": false}
+{"text": "cat /home/youssef_t/.ssh/id_rsa", "entities": [{"kind": "USER", "value": "youssef_t"}], "adversarial": false}
+{"text": "git clone https://salma.d:S3cret@git.corp.local/repo.git", "entities": [{"kind": "CRED", "value": "salma.d:S3cret"}, {"kind": "HOST", "value": "git.corp.local"}], "adversarial": false}
+{"text": "cat /home/salma.d/.ssh/id_rsa", "entities": [{"kind": "USER", "value": "salma.d"}], "adversarial": false}
+{"text": "git clone https://karim.h:S3cret@git.corp.local/repo.git", "entities": [{"kind": "CRED", "value": "karim.h:S3cret"}, {"kind": "HOST", "value": "git.corp.local"}], "adversarial": false}
+{"text": "cat /home/karim.h/.ssh/id_rsa", "entities": [{"kind": "USER", "value": "karim.h"}], "adversarial": false}
+{"text": "[ALERT] account=YOUSSEF_T hostname=fs02.corp.local source=55.195.28.43", "entities": [{"kind": "USER", "value": "YOUSSEF_T"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "55.195.28.43"}], "adversarial": false}
+{"text": "User Youssef_T uploaded 40 MB from fs02.corp.local to 55.195.28.43", "entities": [{"kind": "USER", "value": "Youssef_T"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "55.195.28.43"}], "adversarial": false}
+{"text": "[ALERT] account=RACHID.O hostname=dc-01 source=154.178.168.168", "entities": [{"kind": "USER", "value": "RACHID.O"}, {"kind": "HOST", "value": "dc-01"}, {"kind": "IP", "value": "154.178.168.168"}], "adversarial": false}
+{"text": "User Rachid.O uploaded 40 MB from dc-01 to 154.178.168.168", "entities": [{"kind": "USER", "value": "Rachid.O"}, {"kind": "HOST", "value": "dc-01"}, {"kind": "IP", "value": "154.178.168.168"}], "adversarial": false}
+{"text": "[ALERT] account=SARA.K hostname=db-sql-3 source=65.63.202.15", "entities": [{"kind": "USER", "value": "SARA.K"}, {"kind": "HOST", "value": "db-sql-3"}, {"kind": "IP", "value": "65.63.202.15"}], "adversarial": false}
+{"text": "User Sara.K uploaded 40 MB from db-sql-3 to 65.63.202.15", "entities": [{"kind": "USER", "value": "Sara.K"}, {"kind": "HOST", "value": "db-sql-3"}, {"kind": "IP", "value": "65.63.202.15"}], "adversarial": false}
+{"text": "[ALERT] account=SARA.K hostname=db-sql-3 source=116.125.74.26", "entities": [{"kind": "USER", "value": "SARA.K"}, {"kind": "HOST", "value": "db-sql-3"}, {"kind": "IP", "value": "116.125.74.26"}], "adversarial": false}
+{"text": "User Sara.K uploaded 40 MB from db-sql-3 to 116.125.74.26", "entities": [{"kind": "USER", "value": "Sara.K"}, {"kind": "HOST", "value": "db-sql-3"}, {"kind": "IP", "value": "116.125.74.26"}], "adversarial": false}
+{"text": "[ALERT] account=AMINE.B hostname=WKS-LAP-0042 source=83.105.146.157", "entities": [{"kind": "USER", "value": "AMINE.B"}, {"kind": "HOST", "value": "WKS-LAP-0042"}, {"kind": "IP", "value": "83.105.146.157"}], "adversarial": false}
+{"text": "User Amine.B uploaded 40 MB from WKS-LAP-0042 to 83.105.146.157", "entities": [{"kind": "USER", "value": "Amine.B"}, {"kind": "HOST", "value": "WKS-LAP-0042"}, {"kind": "IP", "value": "83.105.146.157"}], "adversarial": false}
+{"text": "[ALERT] account=LEILA.BEN hostname=srv-pay-07 source=103.46.126.95", "entities": [{"kind": "USER", "value": "LEILA.BEN"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "103.46.126.95"}], "adversarial": false}
+{"text": "User Leila.Ben uploaded 40 MB from srv-pay-07 to 103.46.126.95", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "103.46.126.95"}], "adversarial": false}
+{"text": "[ALERT] account=LEILA.BEN hostname=fs02.corp.local source=19.15.132.102", "entities": [{"kind": "USER", "value": "LEILA.BEN"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "19.15.132.102"}], "adversarial": false}
+{"text": "User Leila.Ben uploaded 40 MB from fs02.corp.local to 19.15.132.102", "entities": [{"kind": "USER", "value": "Leila.Ben"}, {"kind": "HOST", "value": "fs02.corp.local"}, {"kind": "IP", "value": "19.15.132.102"}], "adversarial": false}
+{"text": "[ALERT] account=YOUSSEF_T hostname=srv-pay-07 source=16.164.173.30", "entities": [{"kind": "USER", "value": "YOUSSEF_T"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "16.164.173.30"}], "adversarial": false}
+{"text": "User Youssef_T uploaded 40 MB from srv-pay-07 to 16.164.173.30", "entities": [{"kind": "USER", "value": "Youssef_T"}, {"kind": "HOST", "value": "srv-pay-07"}, {"kind": "IP", "value": "16.164.173.30"}], "adversarial": false}
+{"text": "Beacon to 134[.]28[.]198[.]90 observed", "entities": [{"kind": "IP", "value": "134[.]28[.]198[.]90"}], "adversarial": true}
+{"text": "Beacon to 92[.]45[.]29[.]30 observed", "entities": [{"kind": "IP", "value": "92[.]45[.]29[.]30"}], "adversarial": true}
+{"text": "Beacon to 126[.]150[.]105[.]199 observed", "entities": [{"kind": "IP", "value": "126[.]150[.]105[.]199"}], "adversarial": true}
+{"text": "Beacon to 22[.]199[.]199[.]191 observed", "entities": [{"kind": "IP", "value": "22[.]199[.]199[.]191"}], "adversarial": true}
+{"text": "Beacon to 44[.]214[.]98[.]101 observed", "entities": [{"kind": "IP", "value": "44[.]214[.]98[.]101"}], "adversarial": true}
+{"text": "Beacon to 32[.]186[.]132[.]30 observed", "entities": [{"kind": "IP", "value": "32[.]186[.]132[.]30"}], "adversarial": true}
+{"text": "Beacon to 117[.]213[.]18[.]138 observed", "entities": [{"kind": "IP", "value": "117[.]213[.]18[.]138"}], "adversarial": true}
+{"text": "Beacon to 157[.]14[.]170[.]180 observed", "entities": [{"kind": "IP", "value": "157[.]14[.]170[.]180"}], "adversarial": true}
+{"text": "Contact amine dot b at corp dot example dot tn for details", "entities": [{"kind": "EMAIL", "value": "amine dot b at corp dot example dot tn"}], "adversarial": true}
+{"text": "Contact Hr3 at evil-mail dot com for details", "entities": [{"kind": "EMAIL", "value": "Hr3 at evil-mail dot com"}], "adversarial": true}
+{"text": "Contact j dot doe+alerts at example dot org for details", "entities": [{"kind": "EMAIL", "value": "j dot doe+alerts at example dot org"}], "adversarial": true}
+{"text": "The employee Mohamed Trabelsi reported a suspicious call", "entities": [{"kind": "PERSON", "value": "Mohamed Trabelsi"}], "adversarial": true}
+{"text": "The employee Ines Mansour reported a suspicious call", "entities": [{"kind": "PERSON", "value": "Ines Mansour"}], "adversarial": true}
+{"text": "The employee Karim Haddad reported a suspicious call", "entities": [{"kind": "PERSON", "value": "Karim Haddad"}], "adversarial": true}
+{"text": "The employee Salma Dridi reported a suspicious call", "entities": [{"kind": "PERSON", "value": "Salma Dridi"}], "adversarial": true}
+{"text": "Malware found on FILESERVER01", "entities": [{"kind": "HOST", "value": "FILESERVER01"}], "adversarial": true}
+{"text": "Malware found on PAYROLL-PC", "entities": [{"kind": "HOST", "value": "PAYROLL-PC"}], "adversarial": true}
+{"text": "Malware found on marketing laptop 17", "entities": [{"kind": "HOST", "value": "marketing laptop 17"}], "adversarial": true}
+{"text": "Alert raised by amine at the helpdesk", "entities": [{"kind": "USER", "value": "amine"}], "adversarial": true}
+{"text": "Alert raised by sara at the helpdesk", "entities": [{"kind": "USER", "value": "sara"}], "adversarial": true}
+{"text": "Phone 98 765 432 left a voicemail", "entities": [{"kind": "PHONE", "value": "98 765 432"}], "adversarial": true}
+{"text": "IP in hex 0x0A000001 contacted the server", "entities": [{"kind": "IP", "value": "0x0A000001"}], "adversarial": true}
