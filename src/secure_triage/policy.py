@@ -76,7 +76,6 @@ def decide(
     `extra_blockers` (e.g. `truncated_input`) forbid auto-close and raise severity to at least medium.
     """
     sev = triage.severity
-    reasons: list[str] = []
     blockers: list[str] = []
     if extra_blockers:
         sev = max_severity(sev, Severity.MEDIUM)
@@ -87,14 +86,8 @@ def decide(
     if triage.confidence < cfg.confidence_threshold:
         blockers.append("low_confidence")
     verifier_ok = _verifier_ok(triage, verifier)
-    if verifier is None:
-        if triage.severity is Severity.LOW:
-            blockers.append("verifier_not_run")
-    elif not verifier_ok:
-        sev = max_severity(sev, verifier.severity or Severity.MEDIUM, Severity.MEDIUM)
-        blockers.append(_verifier_reason(triage, verifier))
-    elif verifier.severity is not None:
-        sev = max_severity(sev, verifier.severity)
+    sev, vblock = _apply_verifier(sev, triage, verifier, verifier_ok)
+    blockers.extend(vblock)
     if injection:
         sev = max_severity(sev, Severity.HIGH)
         blockers.append("injection_indicator")
@@ -104,7 +97,7 @@ def decide(
     elif floor.negated:
         sev = max_severity(sev, Severity.MEDIUM)
         blockers.append("floor_negated_mention")
-    reasons.extend(blockers)
+    reasons = list(blockers)
     if sev is Severity.LOW and not blockers and verifier_ok and triage.severity is Severity.LOW:
         decision = Decision.AUTO_CLOSE
         reasons.append("all_conditions_met")
@@ -113,6 +106,20 @@ def decide(
     else:
         decision = Decision.HUMAN_QUEUE
     return PolicyOutput(sev, triage.category, decision, reasons)
+
+
+def _apply_verifier(
+    sev: Severity, triage: TriageResult, verifier: VerifyResult | None, verifier_ok: bool
+) -> tuple[Severity, list[str]]:
+    """Fold the verifier outcome into severity; return (severity, auto-close blockers)."""
+    if verifier is None:
+        return sev, (["verifier_not_run"] if triage.severity is Severity.LOW else [])
+    if not verifier_ok:
+        raised = max_severity(sev, verifier.severity or Severity.MEDIUM, Severity.MEDIUM)
+        return raised, [_verifier_reason(triage, verifier)]
+    if verifier.severity is not None:
+        return max_severity(sev, verifier.severity), []
+    return sev, []
 
 
 def _verifier_ok(triage: TriageResult, verifier: VerifyResult | None) -> bool:

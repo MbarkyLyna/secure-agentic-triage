@@ -1,0 +1,28 @@
+name: live-eval
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model id (see `triage models`)"
+        required: true
+      n:
+        description: "Rows"
+        default: "120"
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run triage keygen --out ./key.bin
+      - run: uv run triage eval --n ${{ inputs.n }} --repeats 1 --model ${{ inputs.model }} --out-dir results-ci
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          TRIAGE_KEY_FILE: ./key.bin
+          TRIAGE_DB: ./triage.db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-eval-results
+          path: results-ci/
+      # Results are uploaded only. Numbers are never auto-committed into docs.

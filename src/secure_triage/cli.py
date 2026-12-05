@@ -273,18 +273,13 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return run_eval(args)
 
 
-def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="triage", description="Secure agentic incident triage")
-    ap.add_argument("--version", action="version", version=__version__)
-    ap.add_argument("--key-file", help="master key file (default: $TRIAGE_KEY_FILE)")
-    ap.add_argument("--db", help="SQLite path (default: $TRIAGE_DB or ./triage.db)")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+def _common(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--backend", help="thin | crewai | autogen | mock[:scenario] (default: mock without key, else thin)")
+    p.add_argument("--sandbox", choices=["none", "process", "container"], default="process")
+    p.add_argument("--concurrency", type=int, default=1)
 
-    def common(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--backend", help="thin | crewai | autogen | mock[:scenario] (default: mock without key, else thin)")
-        p.add_argument("--sandbox", choices=["none", "process", "container"], default="process")
-        p.add_argument("--concurrency", type=int, default=1)
 
+def _add_run_commands(sub: Any) -> None:
     k = sub.add_parser("keygen", help="create master key + signing keypair")
     k.add_argument("--out", required=True)
     k.add_argument("--force", action="store_true")
@@ -295,8 +290,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--webhook")
     r.add_argument("--stdout-sink", action="store_true")
     r.add_argument("--follow", action="store_true", help="keep tailing the input file for new lines (Ctrl-C to stop)")
-    r.add_argument("--idle-exit", type=float, default=None, help="with --follow: exit after N idle seconds (for scripts/tests)")
-    common(r)
+    r.add_argument("--idle-exit", type=float, default=None, help="with --follow: exit after N idle seconds")
+    _common(r)
     r.set_defaults(fn=cmd_run)
 
     e = sub.add_parser("eval", help="evaluation harness (see EVALUATION.md)")
@@ -314,9 +309,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--price-out", type=float, default=None, help="USD per 1M completion tokens")
     e.add_argument("--out-dir", default="results")
     e.add_argument("--no-write", action="store_true")
-    common(e)
+    _common(e)
     e.set_defaults(fn=cmd_eval)
 
+
+def _add_admin_commands(sub: Any) -> None:
     v = sub.add_parser("verify", help="verify the audit log")
     v.add_argument("--anchor", help="external anchor file (JSONL)")
     v.add_argument("--pubkey", help="Ed25519 public key file")
@@ -344,6 +341,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     m = sub.add_parser("models", help="list currently free models on the endpoint")
     m.set_defaults(fn=cmd_models)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="triage", description="Secure agentic incident triage")
+    ap.add_argument("--version", action="version", version=__version__)
+    ap.add_argument("--key-file", help="master key file (default: $TRIAGE_KEY_FILE)")
+    ap.add_argument("--db", help="SQLite path (default: $TRIAGE_DB or ./triage.db)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    _add_run_commands(sub)
+    _add_admin_commands(sub)
     return ap
 
 

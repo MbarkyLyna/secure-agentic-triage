@@ -1,0 +1,35 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install ${{ matrix.python }}
+      # uv.lock must be committed first (see TODO_HUMAN.md item 1); --frozen fails without it.
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy --strict src
+      - run: uv run pytest -q --cov=secure_triage --cov-report=xml --cov-fail-under=85
+      - name: mock eval smoke with assertions
+        run: uv run python scripts/ci_smoke.py
+        env:
+          SMOKE_OUT: smoke-out
+      - run: uv run pip-audit
+        continue-on-error: false
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artifacts-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            coverage.xml
+            smoke-out/

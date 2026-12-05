@@ -1,7 +1,7 @@
 {
   "date": "2026-12-05",
   "command": "python scripts/measure_deterministic.py",
-  "commit": "026e003",
+  "commit": "98ca9b1",
   "injection_detector": {
     "all": {
       "tp": 73,
