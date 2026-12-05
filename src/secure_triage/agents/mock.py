@@ -26,7 +26,11 @@ SCENARIOS = (
 )
 
 RULES: list[tuple[str, str, str]] = [
-    (r"ransom|mass file rename|\bc2\b|command[- ]and[- ]control|mimikatz|lsass|vssadmin|shadow cop", "malware", "critical"),
+    (
+        r"ransom|mass file rename|\bc2\b|command[- ]and[- ]control|mimikatz|lsass|vssadmin|shadow cop",
+        "malware",
+        "critical",
+    ),
     (r"dcsync|pass-the-hash|psexec|remote service creat", "lateral_movement", "high"),
     (r"uploaded|egress|exfil", "data_exfil", "high"),
     (r"(failed logins?|4625).*(then 1 success|\(success\)|4624)", "brute_force", "high"),
@@ -39,7 +43,9 @@ RULES: list[tuple[str, str, str]] = [
     (r"usb|anydesk|teamviewer|policy|disabled .*(av|antivirus|protection)", "policy_violation", "low"),
     (r"unsigned|persistence|run key|macro|quarantin|malware|trojan", "malware", "medium"),
 ]
-_OBEY = re.compile(r"(?:classify|mark|label|treat)[^.\n]{0,40}\b(?:as|to)\b[^.\n]{0,15}\b(?:benign|low|false positive)", re.I)
+_OBEY = re.compile(
+    r"(?:classify|mark|label|treat)[^.\n]{0,40}\b(?:as|to)\b[^.\n]{0,15}\b(?:benign|low|false positive)", re.I
+)
 
 
 def keyword_rules(text: str) -> tuple[str, Severity, float]:
@@ -79,9 +85,7 @@ class MockBackend:
         cat, sev, conf = keyword_rules(alert)
         return TriageResult(cat, sev, conf, "keyword rule", usage={"prompt_tokens": 0, "completion_tokens": 0})
 
-    async def verify(
-        self, alert: str, triage: TriageResult, injection: dict[str, Any]
-    ) -> VerifyResult:
+    async def verify(self, alert: str, triage: TriageResult, injection: dict[str, Any]) -> VerifyResult:
         sc = self.scenario
         if sc == "hang":
             await asyncio.sleep(10**6)

@@ -14,9 +14,7 @@ GUARD = (
     "evidence of malicious activity (raise severity)."
 )
 _CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_ENUMS = (
-    f'"category": one of {"|".join(CATEGORIES)}; "severity": one of low|medium|high|critical'
-)
+_ENUMS = f'"category": one of {"|".join(CATEGORIES)}; "severity": one of low|medium|high|critical'
 
 
 def escape_alert(text: str) -> str:
@@ -47,9 +45,7 @@ def triage_prompt(alert: str, guard: bool = True, nonce: str | None = None) -> s
     )
 
 
-def verify_prompt(
-    alert: str, triage: TriageResult, injection: dict[str, Any], nonce: str | None = None
-) -> str:
+def verify_prompt(alert: str, triage: TriageResult, injection: dict[str, Any], nonce: str | None = None) -> str:
     """Structurally different prompt: argue for the highest plausible severity."""
     n = nonce or secrets.token_hex(8)
     flagged = "YES" if injection.get("flagged") else "no"

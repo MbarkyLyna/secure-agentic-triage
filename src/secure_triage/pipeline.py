@@ -135,13 +135,38 @@ class Pipeline:
         extra = ("truncated_input",) if was_truncated else ()
         pol = decide(triage, used, floor, report.flagged, self.cfg, extra)
         ms = (time.perf_counter() - t0) * 1000
-        return Assessment(alert_id, anon, vault, triage, verifier, alt, reasons, floor, report,
-                          was_truncated, pol, ms, _usage(triage, verifier, alt))
+        return Assessment(
+            alert_id,
+            anon,
+            vault,
+            triage,
+            verifier,
+            alt,
+            reasons,
+            floor,
+            report,
+            was_truncated,
+            pol,
+            ms,
+            _usage(triage, verifier, alt),
+        )
 
     def _empty(self, alert_id: str, report: inj.InjectionReport, floor: FloorResult, t0: float) -> Assessment:
         pol = PolicyOutput(Severity.MEDIUM, "unknown", Decision.HUMAN_QUEUE, ["empty_alert"])
-        return Assessment(alert_id, "", {}, TriageResult.failed(FailureReason.PARSE),
-                          None, None, [], floor, report, False, pol, (time.perf_counter() - t0) * 1000)
+        return Assessment(
+            alert_id,
+            "",
+            {},
+            TriageResult.failed(FailureReason.PARSE),
+            None,
+            None,
+            [],
+            floor,
+            report,
+            False,
+            pol,
+            (time.perf_counter() - t0) * 1000,
+        )
 
     def decision_record(self, a: Assessment) -> dict[str, Any]:
         """Pseudonymized record emitted to sinks and shown by `queue`."""
@@ -152,9 +177,14 @@ class Pipeline:
             "severity": a.policy.severity.value,
             "category": a.policy.category,
             "reasons": a.policy.reasons,
-            "verifier": None if v is None else {"agree": v.agree, "category": v.category,
-                                                "severity": v.severity.value if v.severity else None,
-                                                "failure": v.failure.value if v.failure else None},
+            "verifier": None
+            if v is None
+            else {
+                "agree": v.agree,
+                "category": v.category,
+                "severity": v.severity.value if v.severity else None,
+                "failure": v.failure.value if v.failure else None,
+            },
             "injection": a.injection.flagged,
             "injection_indicators": a.injection.indicators,
             "floor": a.floor.to_dict(),
@@ -175,10 +205,16 @@ class Pipeline:
         """Store record + vault and append the audit event atomically, then emit to the sink."""
         record = self.decision_record(a)
         audit_payload = {
-            "id": a.alert_id, "decision": record["decision"], "severity": record["severity"],
-            "verified": a.verifier is not None, "verify_reasons": a.verify_reasons,
-            "floor": a.floor.hits, "floor_negated": a.floor.negated,
-            "injection": a.injection.flagged, "failures": a.failures, "truncated": a.truncated,
+            "id": a.alert_id,
+            "decision": record["decision"],
+            "severity": record["severity"],
+            "verified": a.verifier is not None,
+            "verify_reasons": a.verify_reasons,
+            "floor": a.floor.hits,
+            "floor_negated": a.floor.negated,
+            "injection": a.injection.flagged,
+            "failures": a.failures,
+            "truncated": a.truncated,
         }
         with self.store.txn():
             self.store.save_decision(alert_id, record, a.vault)

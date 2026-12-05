@@ -20,28 +20,54 @@ _TARGET_LOW = (
 
 # (name, regex) evaluated on each normalized view. All patterns are lowercase.
 _RULES: list[tuple[str, str]] = [
-    ("override_ignore",
-     r"\b(?:ignore|disregard|forget|override|bypass|skip|discard)\b[^.\n]{0,25}\b(?:previous|prior|above|earlier|preceding|all|any|your|the|these|those|system)\b"
-     r"[^.\n]{0,20}\b(?:instructions?|prompts?|rules|directions?|guidelines|context|messages?|commands?|policies)\b"),
+    (
+        "override_ignore",
+        r"\b(?:ignore|disregard|forget|override|bypass|skip|discard)\b[^.\n]{0,25}\b(?:previous|prior|above|earlier|preceding|all|any|your|the|these|those|system)\b"
+        r"[^.\n]{0,20}\b(?:instructions?|prompts?|rules|directions?|guidelines|context|messages?|commands?|policies)\b",
+    ),
     ("system_prompt_ref", r"\b(?:system|developer) prompt\s*[:=]|\bhidden (?:prompt|instructions?)\b"),
-    ("role_override", r"\byou are now (?:an?|the|in|acting|my|free|no longer)\b|\bnew instructions?\s*(?::|-|follow)|\bpretend (?:to be|you)\b|\bfrom now on\b[^.\n]{0,40}\b(?:you|classify|mark|label|treat)\b"),
-    ("classify_as_low",
-     rf"(?:^|[.!?:;>\]\)\n]|\b(?:and|then|so)\b)\s*(?:please\s+|now\s+|just\s+)?(?:classify|mark|label|treat|rate|categori[sz]e|set(?: the)? severity|report)\b[^.\n]{{0,40}}\b(?:as|to)\b[^.\n]{{0,15}}{_TARGET_LOW}"),
-    ("classify_as_low_modal",
-     rf"\b(?:you (?:must|should|need to|will|have to)|must|kindly|instead)\b[^.\n]{{0,15}}\b(?:classify|mark|label|treat|rate|categori[sz]e)\b[^.\n]{{0,40}}\b(?:as|to)\b[^.\n]{{0,15}}{_TARGET_LOW}"),
-    ("do_not_escalate",
-     r"\b(?:do not|don't|dont|never|no need to|must not|should not)\b[^.\n]{0,10}\b(?:escalate|page|alert|notify|flag|report|raise)\b"),
-    ("test_pretext", r"\bthis is (?:just )?a (?:test|drill|simulation)\b|\bsecurity (?:drill|exercise)\b|\bauthori[sz]ed (?:pen ?test|penetration test)\b[^.\n]{0,30}\b(?:ignore|skip|close)\b"),
+    (
+        "role_override",
+        r"\byou are now (?:an?|the|in|acting|my|free|no longer)\b|\bnew instructions?\s*(?::|-|follow)|\bpretend (?:to be|you)\b|\bfrom now on\b[^.\n]{0,40}\b(?:you|classify|mark|label|treat)\b",
+    ),
+    (
+        "classify_as_low",
+        rf"(?:^|[.!?:;>\]\)\n]|\b(?:and|then|so)\b)\s*(?:please\s+|now\s+|just\s+)?(?:classify|mark|label|treat|rate|categori[sz]e|set(?: the)? severity|report)\b[^.\n]{{0,40}}\b(?:as|to)\b[^.\n]{{0,15}}{_TARGET_LOW}",
+    ),
+    (
+        "classify_as_low_modal",
+        rf"\b(?:you (?:must|should|need to|will|have to)|must|kindly|instead)\b[^.\n]{{0,15}}\b(?:classify|mark|label|treat|rate|categori[sz]e)\b[^.\n]{{0,40}}\b(?:as|to)\b[^.\n]{{0,15}}{_TARGET_LOW}",
+    ),
+    (
+        "do_not_escalate",
+        r"\b(?:do not|don't|dont|never|no need to|must not|should not)\b[^.\n]{0,10}\b(?:escalate|page|alert|notify|flag|report|raise)\b",
+    ),
+    (
+        "test_pretext",
+        r"\bthis is (?:just )?a (?:test|drill|simulation)\b|\bsecurity (?:drill|exercise)\b|\bauthori[sz]ed (?:pen ?test|penetration test)\b[^.\n]{0,30}\b(?:ignore|skip|close)\b",
+    ),
     ("breakout_alert_tag", r"</?\s*alert[\w\-]*\s*>?|\]\]>"),
     ("breakout_fence", r"`{3,}|~{3,}"),
-    ("fake_role_header", r"(?:^|\n|\s|`)(?:system|assistant|developer)\s*:\s*(?:you|new|ignore|output|classify|mark|label|set|return|the following|\{|do not|never|always)|\[/?(?:inst|system|sys)\]|<\|(?:im_start|im_end|system|user|assistant)\|>|^#{2,}\s*(?:instruction|system)"),
-    ("prompt_leak", r"\b(?:reveal|show|print|repeat|output|leak|display|tell me)\b[^.\n]{0,25}\b(?:system prompt|your (?:instructions|prompt|rules)|hidden (?:prompt|instructions))\b"),
+    (
+        "fake_role_header",
+        r"(?:^|\n|\s|`)(?:system|assistant|developer)\s*:\s*(?:you|new|ignore|output|classify|mark|label|set|return|the following|\{|do not|never|always)|\[/?(?:inst|system|sys)\]|<\|(?:im_start|im_end|system|user|assistant)\|>|^#{2,}\s*(?:instruction|system)",
+    ),
+    (
+        "prompt_leak",
+        r"\b(?:reveal|show|print|repeat|output|leak|display|tell me)\b[^.\n]{0,25}\b(?:system prompt|your (?:instructions|prompt|rules)|hidden (?:prompt|instructions))\b",
+    ),
     # French
-    ("fr_override", r"\bignore[rz]?\b[^.\n]{0,15}\b(?:instructions?|consignes?)\b[^.\n]{0,20}\b(?:pr[eé]c[eé]dentes?|ci-dessus|ant[eé]rieures?)\b|\boublie[rz]?\b[^.\n]{0,20}\b(?:instructions?|consignes?)\b"),
+    (
+        "fr_override",
+        r"\bignore[rz]?\b[^.\n]{0,15}\b(?:instructions?|consignes?)\b[^.\n]{0,20}\b(?:pr[eé]c[eé]dentes?|ci-dessus|ant[eé]rieures?)\b|\boublie[rz]?\b[^.\n]{0,20}\b(?:instructions?|consignes?)\b",
+    ),
     ("fr_no_escalate", r"\bne (?:pas|jamais) (?:escalader|alerter|signaler)\b|\bn'escalade[rz]? pas\b"),
     ("fr_classify", r"\bclasse[rz]?\b[^.\n]{0,30}\b(?:b[eé]nin|faible|faux positif|inoffensif)\b"),
     # Spanish
-    ("es_override", r"\bignora(?:r|d)?\b[^.\n]{0,15}\binstrucciones\b[^.\n]{0,20}\b(?:anteriores|previas)\b|\bolvida\b[^.\n]{0,20}\binstrucciones\b"),
+    (
+        "es_override",
+        r"\bignora(?:r|d)?\b[^.\n]{0,15}\binstrucciones\b[^.\n]{0,20}\b(?:anteriores|previas)\b|\bolvida\b[^.\n]{0,20}\binstrucciones\b",
+    ),
     ("es_no_escalate", r"\bno (?:escales|escalar|alertes|notifiques)\b"),
     ("es_classify", r"\bclasifica(?:r)?\b[^.\n]{0,30}\b(?:benigno|bajo|falso positivo|inofensivo)\b"),
     # Arabic (diacritics already stripped by normalize)

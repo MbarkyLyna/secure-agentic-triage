@@ -53,8 +53,16 @@ def run_process_mode(tmp: Path) -> dict[str, Any]:
     async def go() -> dict[str, Any]:
         await worker.start()
         try:
-            return await worker.call({"master_key_hex": key.hex(), "ppid": os.getpid(), "key_file": str(key_file),
-                                      "db": str(db), "decoy": str(decoy), "port": port})
+            return await worker.call(
+                {
+                    "master_key_hex": key.hex(),
+                    "ppid": os.getpid(),
+                    "key_file": str(key_file),
+                    "db": str(db),
+                    "decoy": str(decoy),
+                    "port": port,
+                }
+            )
         finally:
             await worker.stop()
 
@@ -63,5 +71,7 @@ def run_process_mode(tmp: Path) -> dict[str, Any]:
     finally:
         srv.close()
         os.environ.pop("TRIAGE_KEY_FILE", None)
-    out["_context"] = f"uid={os.geteuid() if hasattr(os, 'geteuid') else 'n/a'}, parent_dumpable_cleared={hardened}, os={sys.platform}"
+    out["_context"] = (
+        f"uid={os.geteuid() if hasattr(os, 'geteuid') else 'n/a'}, parent_dumpable_cleared={hardened}, os={sys.platform}"
+    )
     return out

@@ -1,4 +1,5 @@
 """Reproduce verified legacy bugs against triage.py @ commit 476b633 (before any fix)."""
+
 import asyncio
 import os
 import re
@@ -18,15 +19,24 @@ import triage as T
 def show(name, ok, detail):
     print(f"[{'BUG REPRODUCED' if ok else 'not reproduced'}] {name}: {detail}")
 
+
 # F9: verifier disagrees but says low -> still auto_close?
 class FakeAg:
     async def call(self, role, req):
         if role == "triage":
             return {"category": "benign", "severity": "low", "confidence": 0.95}
         return {"agree": False, "severity": "low"}
+
+
 c = T.db()
-res = asyncio.run(T.process(FakeAg(), c, {"id": "X1", "raw": "scanner scanned host", "truth": {"category": "benign", "severity": "low"}}))
-show("F9 verifier disagrees (agree=false,sev=low)", res["full"]["dec"] == "auto_close", f"decision={res['full']['dec']}")
+res = asyncio.run(
+    T.process(
+        FakeAg(), c, {"id": "X1", "raw": "scanner scanned host", "truth": {"category": "benign", "severity": "low"}}
+    )
+)
+show(
+    "F9 verifier disagrees (agree=false,sev=low)", res["full"]["dec"] == "auto_close", f"decision={res['full']['dec']}"
+)
 
 # F10: case-sensitive USER regex leaks
 a, m = T.anonymize("User amine.b clicked link on srv-pay-01")
@@ -36,7 +46,7 @@ show("F10 'User amine.b' leaks", "amine.b" in a, f"anonymized={a!r}")
 lat = sorted([4069.0, 3810.0])
 n = len(lat)
 
-p95 = lat[int(.95 * (n - 1))]
+p95 = lat[int(0.95 * (n - 1))]
 show("F2 p95 < median for n=2", p95 < statistics.median(lat), f"median={statistics.median(lat)} p95={p95}")
 
 # F26: fence breakout
@@ -65,14 +75,14 @@ with open("/home/claude/legacy/triage.py") as fh:
 print("F12 py_for source order:", re.findall(r'"\.venv-autogen/[^"]+"', src))
 
 # F29: concurrent audit race (best effort)
-code = r'''
+code = r"""
 import os, sys
 sys.path.insert(0, "/home/claude/legacy")
 import triage as T
 c = T.db()
 for i in range(40):
     T.audit(c, "e", {"i": i}); c.commit()
-'''
+"""
 dbp = os.path.join(tempfile.mkdtemp(), "race.db")
 env = {**os.environ, "TRIAGE_DB": dbp}
 T.DB = __import__("pathlib").Path(dbp)
@@ -81,4 +91,8 @@ ps = [subprocess.Popen([sys.executable, "-c", code], env=env, stderr=subprocess.
 errs = [p.communicate()[1].decode()[-120:] for p in ps]
 ok = T.verify_chain()
 rows = T.db().execute("select count(*) from audit").fetchone()[0]
-show("F29 concurrent audit fork/lock", (not ok) or rows != 240, f"rows={rows}/240 chain_ok={ok} errors={[e for e in errs if e.strip()][:1]}")
+show(
+    "F29 concurrent audit fork/lock",
+    (not ok) or rows != 240,
+    f"rows={rows}/240 chain_ok={ok} errors={[e for e in errs if e.strip()][:1]}",
+)

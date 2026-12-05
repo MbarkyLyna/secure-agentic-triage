@@ -80,9 +80,7 @@ class AuditLog:
         assert self.signing_key is not None
         ts = time.time()
         sig = sign_checkpoint(self.signing_key, seq, head, ts)
-        self.store.conn.execute(
-            "INSERT INTO checkpoints(seq, head, ts, sig) VALUES(?,?,?,?)", (seq, head, ts, sig)
-        )
+        self.store.conn.execute("INSERT INTO checkpoints(seq, head, ts, sig) VALUES(?,?,?,?)", (seq, head, ts, sig))
         return {"version": 1, "seq": seq, "head": head, "ts": ts, "sig": sig}
 
     def checkpoint(self) -> dict[str, Any]:
@@ -115,9 +113,7 @@ class AuditLog:
     ) -> VerifyReport:
         """Verify chain integrity, stored checkpoints and external anchors."""
         rep = VerifyReport(ok=True)
-        rows = self.store.conn.execute(
-            "SELECT seq, ts, event, blob, prev, hash FROM audit ORDER BY seq"
-        ).fetchall()
+        rows = self.store.conn.execute("SELECT seq, ts, event, blob, prev, hash FROM audit ORDER BY seq").fetchall()
         hashes: dict[int, str] = {}
         prev = GENESIS
         expected = 1
@@ -141,9 +137,7 @@ class AuditLog:
         rep.ok = not rep.problems
         return rep
 
-    def _check_checkpoints(
-        self, rep: VerifyReport, hashes: dict[int, str], pub: Ed25519PublicKey | None
-    ) -> None:
+    def _check_checkpoints(self, rep: VerifyReport, hashes: dict[int, str], pub: Ed25519PublicKey | None) -> None:
         if pub is None:
             return
         rep.checks.append("db-checkpoints")

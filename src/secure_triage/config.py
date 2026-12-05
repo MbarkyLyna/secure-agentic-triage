@@ -23,18 +23,14 @@ class Settings:
     """All tunables in one place. Defaults are documented in ARCHITECTURE.md."""
 
     db_path: Path = field(default_factory=lambda: Path(os.environ.get("TRIAGE_DB", "triage.db")))
-    key_file: Path | None = field(
-        default_factory=lambda: Path(p) if (p := os.environ.get("TRIAGE_KEY_FILE")) else None
-    )
+    key_file: Path | None = field(default_factory=lambda: Path(p) if (p := os.environ.get("TRIAGE_KEY_FILE")) else None)
     llm_api_key: str = field(default_factory=lambda: os.environ.get("LLM_API_KEY", ""))
     llm_base_url: str = field(default_factory=lambda: os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL))
-    triage_model: str = field(
-        default_factory=lambda: os.environ.get("TRIAGE_MODEL") or os.environ.get("LLM_MODEL", "")
-    )
+    triage_model: str = field(default_factory=lambda: os.environ.get("TRIAGE_MODEL") or os.environ.get("LLM_MODEL", ""))
     verifier_model: str = field(
-        default_factory=lambda: os.environ.get("VERIFIER_MODEL")
-        or os.environ.get("TRIAGE_MODEL")
-        or os.environ.get("LLM_MODEL", "")
+        default_factory=lambda: (
+            os.environ.get("VERIFIER_MODEL") or os.environ.get("TRIAGE_MODEL") or os.environ.get("LLM_MODEL", "")
+        )
     )
     verifier_python: str | None = field(default_factory=lambda: os.environ.get("TRIAGE_VERIFIER_PYTHON"))
     confidence_threshold: float = field(default_factory=lambda: _float("TRIAGE_CONF_THRESHOLD", 0.7))

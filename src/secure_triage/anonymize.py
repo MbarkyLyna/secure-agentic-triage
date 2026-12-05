@@ -77,7 +77,9 @@ RULES: list[Rule] = [
     Rule("USER", _c(r"""name=["'](?:Subject|Target)?UserName["']\s*>\s*([^<\s]+)"""), group=1),
     Rule(
         "USER",
-        _c(rf"\b(?:user|utilisateur|usuario|account|acct|login)\s+(?!(?:{_STOP_AFTER_USER})\b)([\w.$-]+(?:\\[\w.$-]+)?)(?![\w.$\\-]|\s*[=:])"),
+        _c(
+            rf"\b(?:user|utilisateur|usuario|account|acct|login)\s+(?!(?:{_STOP_AFTER_USER})\b)([\w.$-]+(?:\\[\w.$-]+)?)(?![\w.$\\-]|\s*[=:])"
+        ),
         group=1,
     ),
     Rule("USER", _c(rf"\b(?:by|par|admin|administrator|technician|added|contractor|owner)\s+({_NAME_SHAPE})"), group=1),
@@ -95,7 +97,9 @@ RULES: list[Rule] = [
         ),
         group=1,
     ),
-    Rule("HOST", _c(r"\b(?:srv|server|wks|ws|db|dc|app|web|sql|fs|mail|vpn|fw|lt|pc|laptop|desktop|vm|node)[-_][\w-]+\b")),
+    Rule(
+        "HOST", _c(r"\b(?:srv|server|wks|ws|db|dc|app|web|sql|fs|mail|vpn|fw|lt|pc|laptop|desktop|vm|node)[-_][\w-]+\b")
+    ),
     Rule("HOST", _c(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:corp|local|lan|internal|intra|ad)\b")),
 ]
 

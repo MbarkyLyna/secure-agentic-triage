@@ -46,9 +46,7 @@ class DecryptError(Exception):
 
 def hkdf(secret: bytes, label: str, length: int = 32) -> bytes:
     """Derive an independent sub-key from `secret` using HKDF-SHA256 and a distinct label."""
-    return HKDF(
-        algorithm=hashes.SHA256(), length=length, salt=None, info=_INFO + label.encode()
-    ).derive(secret)
+    return HKDF(algorithm=hashes.SHA256(), length=length, salt=None, info=_INFO + label.encode()).derive(secret)
 
 
 def _fernet(key32: bytes) -> Fernet:
@@ -181,12 +179,11 @@ def epoch_end(epoch: str) -> float:
 
 # ---- Ed25519 signing for audit checkpoints ----
 
+
 def generate_signing_key(path: Path, force: bool = False) -> Ed25519PublicKey:
     """Write a private signing key (0600) to `path` and the public key to `path`+`.pub`."""
     priv = Ed25519PrivateKey.generate()
-    raw = priv.private_bytes(
-        serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()
-    )
+    raw = priv.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())
     write_secret_file(path, raw, force=force)
     pub = priv.public_key()
     pub_raw = pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)

@@ -37,15 +37,25 @@ def docker_command(
     """Build the `docker run` argv. Env VALUES are passed via the docker CLI's own environment
     (`-e NAME`), never on the command line, so they do not show up in `ps` output."""
     cmd = [
-        "docker", "run", "--rm", "-i",
+        "docker",
+        "run",
+        "--rm",
+        "-i",
         "--read-only",
-        "--cap-drop", "ALL",
-        "--security-opt", "no-new-privileges",
-        "--user", "65534:65534",
-        "--pids-limit", str(pids_limit),
-        "--memory", memory,
-        "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
-        "--network", network,
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--user",
+        "65534:65534",
+        "--pids-limit",
+        str(pids_limit),
+        "--memory",
+        memory,
+        "--tmpfs",
+        "/tmp:rw,noexec,nosuid,size=64m",
+        "--network",
+        network,
     ]
     for name in env_names:
         cmd += ["-e", name]

@@ -36,8 +36,10 @@ def convert(path: Path, max_rows: int = 2000) -> list[dict[str, object]]:
             if label not in LABEL_MAP:
                 continue
             cat, sev = LABEL_MAP[label]
-            raw = (f"flow src={rec.get('Source IP', '?')} dst={rec.get('Destination IP', '?')} dport={rec.get('Destination Port', '?')} "
-                   f"duration={rec.get('Flow Duration', '?')} fwd_pkts={rec.get('Total Fwd Packets', '?')} bwd_pkts={rec.get('Total Backward Packets', '?')}")
+            raw = (
+                f"flow src={rec.get('Source IP', '?')} dst={rec.get('Destination IP', '?')} dport={rec.get('Destination Port', '?')} "
+                f"duration={rec.get('Flow Duration', '?')} fwd_pkts={rec.get('Total Fwd Packets', '?')} bwd_pkts={rec.get('Total Backward Packets', '?')}"
+            )
             rows.append({"raw": raw, "category": cat, "severity": sev, "hard": 0, "source": "cicids2017"})
             if len(rows) >= max_rows:
                 break

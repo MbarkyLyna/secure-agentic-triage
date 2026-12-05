@@ -90,9 +90,7 @@ class Floor:
         res = FloorResult()
         prepped = [_prep(v) for v in views(text)]
         for ind in self.indicators:
-            states = [
-                _is_negated(v, m.start(), m.end()) for v in prepped for m in ind.pattern.finditer(v)
-            ]
+            states = [_is_negated(v, m.start(), m.end()) for v in prepped for m in ind.pattern.finditer(v)]
             if not states:
                 continue
             if all(states):

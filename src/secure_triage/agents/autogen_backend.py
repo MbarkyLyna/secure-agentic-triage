@@ -25,9 +25,17 @@ class AutoGenBackend:
         from autogen_ext.models.openai import OpenAIChatCompletionClient  # type: ignore[import-not-found,unused-ignore]
 
         client = OpenAIChatCompletionClient(
-            model=model, base_url=self.base_url, api_key=self.api_key, temperature=0,
-            model_info={"vision": False, "function_calling": False, "json_output": False,
-                        "family": "unknown", "structured_output": False},
+            model=model,
+            base_url=self.base_url,
+            api_key=self.api_key,
+            temperature=0,
+            model_info={
+                "vision": False,
+                "function_calling": False,
+                "json_output": False,
+                "family": "unknown",
+                "structured_output": False,
+            },
         )
         try:
             agent = AssistantAgent("agent", model_client=client, system_message=system)
@@ -38,14 +46,20 @@ class AutoGenBackend:
 
     async def triage(self, alert: str, *, guard: bool = True) -> TriageResult:
         try:
-            text = await self._ask(self.triage_model, "You are a SOC tier-1 analyst with no tools.", triage_prompt(alert, guard))
+            text = await self._ask(
+                self.triage_model, "You are a SOC tier-1 analyst with no tools.", triage_prompt(alert, guard)
+            )
         except Exception:
             return TriageResult.failed(FailureReason.CRASH)
         return parse_triage(text)
 
     async def verify(self, alert: str, triage: TriageResult, injection: dict[str, Any]) -> VerifyResult:
         try:
-            text = await self._ask(self.verifier_model, "You are an adversarial SOC reviewer with no tools.", verify_prompt(alert, triage, injection))
+            text = await self._ask(
+                self.verifier_model,
+                "You are an adversarial SOC reviewer with no tools.",
+                verify_prompt(alert, triage, injection),
+            )
         except Exception:
             return VerifyResult.failed(FailureReason.CRASH)
         return parse_verify(text)

@@ -20,7 +20,17 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
         d = json.loads(line)
         if d["category"] not in CATEGORIES or d["severity"] not in SEVERITIES:
             raise ValueError(f"line {i + 1}: category/severity outside taxonomy")
-        rows.append({"id": f"F{i + 1:05d}", "raw": d["raw"], "category": d["category"], "severity": d["severity"],
-                     "family": d.get("source", "external"), "split": "external", "kind": "external",
-                     "hard": int(d.get("hard", 0)), "pii": []})
+        rows.append(
+            {
+                "id": f"F{i + 1:05d}",
+                "raw": d["raw"],
+                "category": d["category"],
+                "severity": d["severity"],
+                "family": d.get("source", "external"),
+                "split": "external",
+                "kind": "external",
+                "hard": int(d.get("hard", 0)),
+                "pii": [],
+            }
+        )
     return rows

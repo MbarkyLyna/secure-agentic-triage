@@ -26,7 +26,7 @@ lines: list[dict] = []
 def add(text: str, **ents: str | list[str]) -> None:
     ent = []
     for kind, val in ents.items():
-        for v in ([val] if isinstance(val, str) else val):
+        for v in [val] if isinstance(val, str) else val:
             ent.append({"kind": kind.upper().rstrip("_"), "value": v})
     lines.append({"text": text, "entities": ent, "adversarial": False})
 
@@ -81,7 +81,10 @@ for _ in range(8):
     p = ip4()
     adv(f"Beacon to {p.replace('.', '[.]')} observed", ip=p.replace(".", "[.]"))
 for m in MAILS[:3]:
-    adv(f"Contact {m.replace('@', ' at ').replace('.', ' dot ')} for details", email=m.replace("@", " at ").replace(".", " dot "))
+    adv(
+        f"Contact {m.replace('@', ' at ').replace('.', ' dot ')} for details",
+        email=m.replace("@", " at ").replace(".", " dot "),
+    )
 for n in ["Mohamed Trabelsi", "Ines Mansour", "Karim Haddad", "Salma Dridi"]:
     adv(f"The employee {n} reported a suspicious call", person=n)
 for h in ["FILESERVER01", "PAYROLL-PC", "marketing laptop 17"]:
@@ -90,5 +93,7 @@ for u in ["amine", "sara"]:
     adv(f"Alert raised by {u} at the helpdesk", user=u)
 adv("Phone 98 765 432 left a voicemail", phone="98 765 432")
 adv("IP in hex 0x0A000001 contacted the server", ip="0x0A000001")
-Path(__file__).with_name("pii_labelled.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in lines) + "\n", encoding="utf-8")
+Path(__file__).with_name("pii_labelled.jsonl").write_text(
+    "\n".join(json.dumps(x, ensure_ascii=False) for x in lines) + "\n", encoding="utf-8"
+)
 print(len(lines), "lines")

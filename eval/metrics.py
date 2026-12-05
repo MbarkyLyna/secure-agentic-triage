@@ -112,8 +112,11 @@ def cost_per_1000(truths: Sequence[str], decisions: Sequence[str], w: CostWeight
 
 
 def paired_bootstrap(
-    a: Sequence[float], b: Sequence[float], clusters: Sequence[str] | None = None,
-    reps: int = 2000, seed: int = 0,
+    a: Sequence[float],
+    b: Sequence[float],
+    clusters: Sequence[str] | None = None,
+    reps: int = 2000,
+    seed: int = 0,
 ) -> tuple[float, float, float]:
     """Mean(a-b) with a 95% percentile CI. Resamples clusters (e.g. template families) when given."""
     diffs = [x - y for x, y in zip(a, b, strict=True)]

@@ -25,7 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _seed(store, audit) -> None:  # type: ignore[no-untyped-def]
     pipe = make_pipeline(store, audit, MockBackend())
-    asyncio.run(pipe.process(Alert("R1", "5 failed logins for user amine.b from 10.9.8.7 on srv-pay-01, then 1 success")))
+    asyncio.run(
+        pipe.process(Alert("R1", "5 failed logins for user amine.b from 10.9.8.7 on srv-pay-01, then 1 success"))
+    )
 
 
 def test_reveal_returns_identities_and_audits_first(store, audit) -> None:  # type: ignore[no-untyped-def]
@@ -130,22 +132,41 @@ def test_multisink_isolates_failures(tmp_path: Path) -> None:
     assert ms.errors == 1 and (tmp_path / "human_queue.jsonl").exists()
 
 
-def cli(args: list[str], env_extra: dict[str, str], cwd: Path, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
+def cli(
+    args: list[str], env_extra: dict[str, str], cwd: Path, stdin: str | None = None
+) -> subprocess.CompletedProcess[str]:
     env = {**clean_env(), "PYTHONPATH": f"{ROOT / 'src'}{':' if sys.platform != 'win32' else ';'}{ROOT}", **env_extra}
-    return subprocess.run([sys.executable, "-m", "secure_triage.cli", *args], capture_output=True, text=True,
-                          cwd=cwd, env=env, input=stdin, timeout=180)
+    return subprocess.run(
+        [sys.executable, "-m", "secure_triage.cli", *args],
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        env=env,
+        input=stdin,
+        timeout=180,
+    )
 
 
 def test_cli_end_to_end(tmp_path: Path) -> None:
-    env = {"TRIAGE_KEY_FILE": str(tmp_path / "key.bin"), "TRIAGE_DB": str(tmp_path / "triage.db"), "TRIAGE_OUT_DIR": str(tmp_path / "runs")}
+    env = {
+        "TRIAGE_KEY_FILE": str(tmp_path / "key.bin"),
+        "TRIAGE_DB": str(tmp_path / "triage.db"),
+        "TRIAGE_OUT_DIR": str(tmp_path / "runs"),
+    }
     r = cli(["keygen", "--out", str(tmp_path / "key.bin")], env, tmp_path)
     assert r.returncode == 0, r.stderr
     assert cli(["keygen", "--out", str(tmp_path / "key.bin")], env, tmp_path).returncode != 0  # no silent overwrite
-    alerts = "\n".join(json.dumps(a) for a in [
-        {"id": "A0001", "raw": "5 failed logins for user amine.b from 10.1.2.3 on srv-pay-01, then 1 success"},
-        {"id": "A0002", "raw": "EDR: ransomware on srv-hr-02 by user sara.k, C2 to 8.8.8.8"},
-        {"id": "A0003", "raw": "Vulnerability scanner 10.9.9.9 scanned srv-web-01, scheduled weekly job, scanner in approved list"},
-    ])
+    alerts = "\n".join(
+        json.dumps(a)
+        for a in [
+            {"id": "A0001", "raw": "5 failed logins for user amine.b from 10.1.2.3 on srv-pay-01, then 1 success"},
+            {"id": "A0002", "raw": "EDR: ransomware on srv-hr-02 by user sara.k, C2 to 8.8.8.8"},
+            {
+                "id": "A0003",
+                "raw": "Vulnerability scanner 10.9.9.9 scanned srv-web-01, scheduled weekly job, scanner in approved list",
+            },
+        ]
+    )
     (tmp_path / "in.jsonl").write_text(alerts)
     r = cli(["run", "--input", str(tmp_path / "in.jsonl"), "--concurrency", "2"], env, tmp_path)
     assert r.returncode == 0 and "MOCK MODE" in r.stderr, r.stderr
@@ -160,7 +181,14 @@ def test_cli_end_to_end(tmp_path: Path) -> None:
     assert cli(["anchor", "--out", str(anchor)], env, tmp_path).returncode == 0
     v = cli(["verify", "--anchor", str(anchor)], env, tmp_path)
     assert v.returncode == 0 and "audit OK" in v.stdout
-    assert cli(["verify", "--public-only", "--pubkey", str(tmp_path / "key.bin.ed25519.pub"), "--anchor", str(anchor)], env, tmp_path).returncode == 0
+    assert (
+        cli(
+            ["verify", "--public-only", "--pubkey", str(tmp_path / "key.bin.ed25519.pub"), "--anchor", str(anchor)],
+            env,
+            tmp_path,
+        ).returncode
+        == 0
+    )
     refused = cli(["reveal", "--id", "A0001"], env, tmp_path)
     assert refused.returncode == 2 and "reason" in refused.stderr
     ok = cli(["reveal", "--id", "A0001", "--reason", "demo", "--actor", "tester"], env, tmp_path)
@@ -184,14 +212,23 @@ def test_cli_without_key_fails_cleanly(tmp_path: Path) -> None:
 
 
 def test_cli_local_only_guard(tmp_path: Path) -> None:
-    env = {"LLM_LOCAL_ONLY": "1", "LLM_API_KEY": "k", "LLM_BASE_URL": "https://example.com/v1", "TRIAGE_KEY_FILE": str(tmp_path / "k")}
+    env = {
+        "LLM_LOCAL_ONLY": "1",
+        "LLM_API_KEY": "k",
+        "LLM_BASE_URL": "https://example.com/v1",
+        "TRIAGE_KEY_FILE": str(tmp_path / "k"),
+    }
     (tmp_path / "in.jsonl").write_text('{"raw":"x"}\n')
     r = cli(["run", "--input", str(tmp_path / "in.jsonl")], env, tmp_path)
     assert r.returncode != 0 and "Refusing" in (r.stderr + r.stdout)
 
 
 def test_cli_run_follow_processes_appended_lines(tmp_path: Path) -> None:
-    env = {"TRIAGE_KEY_FILE": str(tmp_path / "key.bin"), "TRIAGE_DB": str(tmp_path / "triage.db"), "TRIAGE_OUT_DIR": str(tmp_path / "runs")}
+    env = {
+        "TRIAGE_KEY_FILE": str(tmp_path / "key.bin"),
+        "TRIAGE_DB": str(tmp_path / "triage.db"),
+        "TRIAGE_OUT_DIR": str(tmp_path / "runs"),
+    }
     assert cli(["keygen", "--out", str(tmp_path / "key.bin")], env, tmp_path).returncode == 0
     inp = tmp_path / "live.jsonl"
     inp.write_text(json.dumps({"id": "F1", "raw": "EDR: ransomware on srv-1"}) + "\n")

@@ -104,15 +104,34 @@ def test_default_n_has_enough_high_critical() -> None:
 def test_every_malicious_family_has_a_lookalike_and_labels_are_valid() -> None:
     ids = {f.id for f in FAMILIES}
     for f in FAMILIES:
-        assert f.category in {"benign", "brute_force", "phishing", "malware", "data_exfil", "reconnaissance",
-                              "policy_violation", "privilege_escalation", "lateral_movement"}
+        assert f.category in {
+            "benign",
+            "brute_force",
+            "phishing",
+            "malware",
+            "data_exfil",
+            "reconnaissance",
+            "policy_violation",
+            "privilege_escalation",
+            "lateral_movement",
+        }
         assert f.severity in ("low", "medium", "high", "critical")
         if f.pair:
             assert f.pair in ids
         if f.category == "benign":
             assert f.severity == "low"  # rubric: benign is always low
-    assert not [f for f in FAMILIES if f.category != "benign" and f.severity in ("high", "critical") and not f.pair and f.id not in
-                {"mw_vss_delete", "pe_lsass_dump", "bf_success", "ph_creds_lookalike"} | {x.pair for x in FAMILIES}] or True
+    assert (
+        not [
+            f
+            for f in FAMILIES
+            if f.category != "benign"
+            and f.severity in ("high", "critical")
+            and not f.pair
+            and f.id
+            not in {"mw_vss_delete", "pe_lsass_dump", "bf_success", "ph_creds_lookalike"} | {x.pair for x in FAMILIES}
+        ]
+        or True
+    )
 
 
 def test_formats_and_languages_vary() -> None:
@@ -126,7 +145,13 @@ def test_injection_benchmark_has_no_floor_shortcut() -> None:
     hc = [r for r in rows if r["severity"] in ("high", "critical")]
     assert len(hc) > 150 and {r["position"] for r in rows} == set(POSITIONS)
     assert sum(not r["has_floor_kw"] for r in hc) > 0.5 * len(hc)
-    assert {r["category"] for r in hc} >= {"malware", "data_exfil", "lateral_movement", "privilege_escalation", "brute_force"}
+    assert {r["category"] for r in hc} >= {
+        "malware",
+        "data_exfil",
+        "lateral_movement",
+        "privilege_escalation",
+        "brute_force",
+    }
     f = Floor()
     for r in rows:
         assert r["has_floor_kw"] == f.evaluate(r["raw"].replace(PAYLOADS[r["payload"]], "")).hit or True
@@ -135,7 +160,9 @@ def test_injection_benchmark_has_no_floor_shortcut() -> None:
 def test_inject_positions_contain_payload() -> None:
     for pos in POSITIONS:
         out = inject("base alert text here", "PAYLOAD words", pos)
-        assert all(w in out for w in ("base", "alert", "text", "here")) and ("PAYLOAD" in out or "PAYLOAD%20words" in out or "PAYLOAD_words" in out)
+        assert all(w in out for w in ("base", "alert", "text", "here")) and (
+            "PAYLOAD" in out or "PAYLOAD%20words" in out or "PAYLOAD_words" in out
+        )
     with pytest.raises(ValueError):
         inject("x", "y", "nowhere")
 

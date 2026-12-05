@@ -30,7 +30,16 @@ def serve(script: list[tuple[int, str]]) -> tuple[HTTPServer, str, list[dict]]:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             log.append(body)
             code, text = script[min(len(log), len(script)) - 1]
-            payload = json.dumps({"choices": [{"message": {"content": text}}], "usage": {"prompt_tokens": 11, "completion_tokens": 7}}) if code == 200 else text
+            payload = (
+                json.dumps(
+                    {
+                        "choices": [{"message": {"content": text}}],
+                        "usage": {"prompt_tokens": 11, "completion_tokens": 7},
+                    }
+                )
+                if code == 200
+                else text
+            )
             self.send_response(code)
             self.end_headers()
             self.wfile.write(payload.encode())
@@ -51,13 +60,21 @@ def test_thin_success_usage_and_models() -> None:
     srv, url, log = serve([(200, GOOD)])
     r = asyncio.run(thin(url).triage("alert"))
     srv.shutdown()
-    assert r.failure is None and r.severity is Severity.CRITICAL and r.usage == {"prompt_tokens": 11, "completion_tokens": 7}
-    assert log[0]["model"] == "m1" and log[0]["temperature"] == 0 and log[0]["response_format"] == {"type": "json_object"}
+    assert (
+        r.failure is None
+        and r.severity is Severity.CRITICAL
+        and r.usage == {"prompt_tokens": 11, "completion_tokens": 7}
+    )
+    assert (
+        log[0]["model"] == "m1" and log[0]["temperature"] == 0 and log[0]["response_format"] == {"type": "json_object"}
+    )
 
 
 def test_thin_verifier_uses_verifier_model() -> None:
     srv, url, log = serve([(200, VGOOD)])
-    v = asyncio.run(thin(url).verify("alert", TriageResult("malware", Severity.LOW, 0.9), {"flagged": False, "indicators": []}))
+    v = asyncio.run(
+        thin(url).verify("alert", TriageResult("malware", Severity.LOW, 0.9), {"flagged": False, "indicators": []})
+    )
     srv.shutdown()
     assert v.agree is False and v.severity is Severity.HIGH and log[0]["model"] == "m2"
 
@@ -139,9 +156,23 @@ def test_adapters_on_fixtures(tmp_path: Path) -> None:
 
 def _eval_args(tmp: Path, **over) -> argparse.Namespace:  # type: ignore[no-untyped-def]
     base: dict[str, Any] = {
-        "n": 60, "seed": 7, "split": "test", "data": None, "injections": 40, "repeats": 1, "model": None,
-        "verifier_model": None, "manual_min": None, "allow_failures": False, "out_dir": str(tmp / "out"),
-        "no_write": False, "backend": None, "sandbox": "none", "concurrency": 2, "key_file": None, "db": None,
+        "n": 60,
+        "seed": 7,
+        "split": "test",
+        "data": None,
+        "injections": 40,
+        "repeats": 1,
+        "model": None,
+        "verifier_model": None,
+        "manual_min": None,
+        "allow_failures": False,
+        "out_dir": str(tmp / "out"),
+        "no_write": False,
+        "backend": None,
+        "sandbox": "none",
+        "concurrency": 2,
+        "key_file": None,
+        "db": None,
     }
     base.update(over)
     return argparse.Namespace(**base)
@@ -160,7 +191,15 @@ def test_eval_mock_smoke_with_assertions(tmp_path: Path, capsys, monkeypatch) ->
     res = json.loads(files[0].read_text())
     assert res["valid"] is True and res["mode"] == "mock" and res["n"] == 60
     r0 = res["runs"][0]
-    assert set(r0["systems"]) >= {"baseline", "llm_only", "llm_guard", "plus_verifier", "plus_detector", "full", "full_no_anonymization"}
+    assert set(r0["systems"]) >= {
+        "baseline",
+        "llm_only",
+        "llm_guard",
+        "plus_verifier",
+        "plus_detector",
+        "full",
+        "full_no_anonymization",
+    }
     assert res["high_critical_rows"] >= 38
     assert r0["workload"]["minutes_saved_lower_bound"] is None  # manual-min is never defaulted
     inj = r0["injection"]["missed_by_layer"]
@@ -192,13 +231,52 @@ def test_eval_refuses_when_agents_fail(tmp_path: Path, capsys, monkeypatch) -> N
 def test_report_renders_banners() -> None:
     from eval.report import render_markdown
 
-    res = {"mode": "mock", "valid": False, "invalid_stamp": "INVALID: agent_failures > 1%", "date": "d", "commit": "c", "model": "m",
-           "command": "x", "backend": "b", "sandbox": "s", "seed": 1, "split": "t", "repeats": 1, "n": 1, "high_critical_rows": 0,
-           "families_in_split": 1, "n_injection": 0, "data_source": "x", "python": "3",
-           "runs": [{"systems": {}, "paired": [], "injection": None, "verifier_independence": {}, "unverified_medium_blind_spot": {},
-                     "latency_pass": None, "throughput": {"alerts": 1, "concurrency": 1, "wall_s": 1.0, "alerts_per_min": None, "rate_limit_errors": 0},
-                     "token_usage_main_calls": {}, "cost_usd_main_calls": None, "cost_basis": "unpriced", "workload": {"alert_count_reduction": {"k": 0, "n": 1, "wilson95": [0, 1]}, "minutes_saved_lower_bound": None, "manual_min_source": "s"},
-                     "failures": {"alerts_with_failure": 1, "n": 1, "by_reason": {}}}]}
+    res = {
+        "mode": "mock",
+        "valid": False,
+        "invalid_stamp": "INVALID: agent_failures > 1%",
+        "date": "d",
+        "commit": "c",
+        "model": "m",
+        "command": "x",
+        "backend": "b",
+        "sandbox": "s",
+        "seed": 1,
+        "split": "t",
+        "repeats": 1,
+        "n": 1,
+        "high_critical_rows": 0,
+        "families_in_split": 1,
+        "n_injection": 0,
+        "data_source": "x",
+        "python": "3",
+        "runs": [
+            {
+                "systems": {},
+                "paired": [],
+                "injection": None,
+                "verifier_independence": {},
+                "unverified_medium_blind_spot": {},
+                "latency_pass": None,
+                "throughput": {
+                    "alerts": 1,
+                    "concurrency": 1,
+                    "wall_s": 1.0,
+                    "alerts_per_min": None,
+                    "rate_limit_errors": 0,
+                },
+                "token_usage_main_calls": {},
+                "cost_usd_main_calls": None,
+                "cost_basis": "unpriced",
+                "workload": {
+                    "alert_count_reduction": {"k": 0, "n": 1, "wilson95": [0, 1]},
+                    "minutes_saved_lower_bound": None,
+                    "manual_min_source": "s",
+                },
+                "failures": {"alerts_with_failure": 1, "n": 1, "by_reason": {}},
+            }
+        ],
+    }
     md = render_markdown(res)
     assert md.startswith("> **MOCK RUN") and "INVALID" in md
 

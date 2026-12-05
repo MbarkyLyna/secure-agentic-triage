@@ -112,9 +112,7 @@ class ThinBackend:
             return TriageResult.failed(exc.reason)
         return parse_triage(text, usage)
 
-    async def verify(
-        self, alert: str, triage: TriageResult, injection: dict[str, Any]
-    ) -> VerifyResult:
+    async def verify(self, alert: str, triage: TriageResult, injection: dict[str, Any]) -> VerifyResult:
         try:
             text, usage = await self._chat(self.verifier_model, verify_prompt(alert, triage, injection))
         except CallFailure as exc:

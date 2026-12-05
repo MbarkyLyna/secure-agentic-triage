@@ -71,7 +71,9 @@ def test_windows_path_and_domain_user() -> None:
 
 
 def test_url_userinfo_ipv6_mac() -> None:
-    out, _ = Anonymizer(KEY).anonymize("https://admin:pw@git.corp.local/r src=2001:db8::1 mac 00:1A:2b:3c:4d:5e t=12:30:45")
+    out, _ = Anonymizer(KEY).anonymize(
+        "https://admin:pw@git.corp.local/r src=2001:db8::1 mac 00:1A:2b:3c:4d:5e t=12:30:45"
+    )
     assert "admin" not in out and "2001:db8" not in out and "00:1A" not in out and "12:30:45" in out
 
 

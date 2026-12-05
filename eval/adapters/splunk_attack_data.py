@@ -35,7 +35,9 @@ def convert(root: Path, max_per_file: int = 50) -> list[dict[str, object]]:
         cat, sev = TECHNIQUE_MAP[tech.upper()[:5]]
         for line in f.read_text(encoding="utf-8", errors="replace").splitlines()[:max_per_file]:
             if line.strip():
-                rows.append({"raw": line.strip(), "category": cat, "severity": sev, "hard": 0, "source": f"splunk:{tech}"})
+                rows.append(
+                    {"raw": line.strip(), "category": cat, "severity": sev, "hard": 0, "source": f"splunk:{tech}"}
+                )
     return rows
 
 

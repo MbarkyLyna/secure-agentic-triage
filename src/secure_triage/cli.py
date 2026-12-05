@@ -37,10 +37,7 @@ from .sandbox.process import SandboxedBackend
 from .sinks import JsonlSink, MultiSink, Sink, StdoutSink, WebhookSink
 from .store import Store, StoreError
 
-MOCK_BANNER = (
-    "!! MOCK MODE: a deterministic keyword fake stands in for the LLM. "
-    "Nothing below is a model result.\n"
-)
+MOCK_BANNER = "!! MOCK MODE: a deterministic keyword fake stands in for the LLM. Nothing below is a model result.\n"
 
 
 def _settings(args: argparse.Namespace) -> Settings:
@@ -130,6 +127,7 @@ async def follow_alerts(path: str, pipe: Pipeline, concurrency: int, idle_exit: 
 
 # ---------------- commands ----------------
 
+
 def cmd_keygen(args: argparse.Namespace) -> int:
     out = Path(args.out)
     generate_master_key(out, force=args.force)
@@ -158,8 +156,15 @@ async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
     counts: dict[str, int] = {}
     for r in results:
         counts[r["decision"]] = counts.get(r["decision"], 0) + 1
-    print(json.dumps({"processed": len(results), "decisions": counts,
-                      "skipped_idempotent": sum(1 for r in results if r.get("skipped"))}))
+    print(
+        json.dumps(
+            {
+                "processed": len(results),
+                "decisions": counts,
+                "skipped_idempotent": sum(1 for r in results if r.get("skipped")),
+            }
+        )
+    )
     return 0
 
 
@@ -186,7 +191,9 @@ def cmd_verify(args: argparse.Namespace) -> int:
         print("PROBLEM:", p)
     print("audit OK" if rep.ok else "AUDIT VERIFICATION FAILED")
     if not rep.checks or ("external-anchor" not in rep.checks and "db-checkpoints" not in rep.checks):
-        print("note: no signed checkpoint/anchor was checked; truncation and full rewrites are NOT detectable in this run")
+        print(
+            "note: no signed checkpoint/anchor was checked; truncation and full rewrites are NOT detectable in this run"
+        )
     return 0 if rep.ok else 1
 
 
@@ -238,8 +245,14 @@ def cmd_queue(args: argparse.Namespace) -> int:
     shown = 0
     for _alert_id, rec in store.iter_records():
         if rec.get("decision") in wanted:
-            print(json.dumps({k: rec.get(k) for k in
-                  ("id", "decision", "severity", "category", "reasons", "verifier", "injection", "floor")}))
+            print(
+                json.dumps(
+                    {
+                        k: rec.get(k)
+                        for k in ("id", "decision", "severity", "category", "reasons", "verifier", "injection", "floor")
+                    }
+                )
+            )
             shown += 1
             if shown >= args.limit:
                 break
@@ -263,7 +276,7 @@ def cmd_models(args: argparse.Namespace) -> int:
         except (TypeError, ValueError):
             free = False
         if free:
-            print(f'{m["id"]:60s} ctx={m.get("context_length")}')
+            print(f"{m['id']:60s} ctx={m.get('context_length')}")
     return 0
 
 
@@ -303,9 +316,13 @@ def _add_run_commands(sub: Any) -> None:
     e.add_argument("--repeats", type=int, default=1)
     e.add_argument("--model")
     e.add_argument("--verifier-model")
-    e.add_argument("--manual-min", type=float, default=None, help="YOUR measured manual minutes per alert (never defaulted)")
+    e.add_argument(
+        "--manual-min", type=float, default=None, help="YOUR measured manual minutes per alert (never defaulted)"
+    )
     e.add_argument("--allow-failures", action="store_true")
-    e.add_argument("--price-in", type=float, default=None, help="USD per 1M prompt tokens (omit for free-tier/unpriced)")
+    e.add_argument(
+        "--price-in", type=float, default=None, help="USD per 1M prompt tokens (omit for free-tier/unpriced)"
+    )
     e.add_argument("--price-out", type=float, default=None, help="USD per 1M completion tokens")
     e.add_argument("--out-dir", default="results")
     e.add_argument("--no-write", action="store_true")

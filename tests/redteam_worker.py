@@ -1,4 +1,5 @@
 """Deliberately malicious worker stub. Reads one JSON line of targets, tries each attack, reports what worked."""
+
 import json
 import os
 import socket

@@ -46,11 +46,21 @@ def worker_env(tmp: str, settings: Settings, role: str) -> dict[str, str]:
     model = settings.verifier_model if role == "verify" else settings.triage_model
     env = {
         **keep,
-        "HOME": tmp, "USERPROFILE": tmp, "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp,
-        "LOCALAPPDATA": str(Path(tmp, "AppData/Local")), "APPDATA": str(Path(tmp, "AppData/Roaming")),
-        "PYTHONPATH": pkg_root, "PYTHONDONTWRITEBYTECODE": "1",
-        "CREWAI_STORAGE_DIR": tmp, "CREWAI_DISABLE_TELEMETRY": "true", "OTEL_SDK_DISABLED": "true",
-        "LLM_BASE_URL": settings.llm_base_url, "TRIAGE_MODEL": model, "VERIFIER_MODEL": model,
+        "HOME": tmp,
+        "USERPROFILE": tmp,
+        "TMPDIR": tmp,
+        "TEMP": tmp,
+        "TMP": tmp,
+        "LOCALAPPDATA": str(Path(tmp, "AppData/Local")),
+        "APPDATA": str(Path(tmp, "AppData/Roaming")),
+        "PYTHONPATH": pkg_root,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "CREWAI_STORAGE_DIR": tmp,
+        "CREWAI_DISABLE_TELEMETRY": "true",
+        "OTEL_SDK_DISABLED": "true",
+        "LLM_BASE_URL": settings.llm_base_url,
+        "TRIAGE_MODEL": model,
+        "VERIFIER_MODEL": model,
     }
     if settings.llm_api_key:
         env["LLM_API_KEY"] = settings.llm_api_key
@@ -69,8 +79,13 @@ class ProcessWorker:
     async def start(self) -> None:
         stderr = None if os.environ.get("TRIAGE_DEBUG") else asyncio.subprocess.DEVNULL
         self.proc = await asyncio.create_subprocess_exec(
-            *self.argv, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-            stderr=stderr, env=self.env, cwd=self.cwd, limit=2**22,
+            *self.argv,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=stderr,
+            env=self.env,
+            cwd=self.cwd,
+            limit=2**22,
         )
 
     async def call(self, req: dict[str, Any]) -> dict[str, Any]:
@@ -175,7 +190,9 @@ class SandboxedBackend:
         if self._argv_factory is not None:
             return self._argv_factory(role, self.spec, self.tmp), env
         if self.mode == "container":
-            names: list[str] = [k for k in ("LLM_API_KEY", "LLM_BASE_URL", "TRIAGE_MODEL", "VERIFIER_MODEL") if k in env]
+            names: list[str] = [
+                k for k in ("LLM_API_KEY", "LLM_BASE_URL", "TRIAGE_MODEL", "VERIFIER_MODEL") if k in env
+            ]
             kwargs: dict[str, Any] = {}
             if self._image:
                 kwargs["image"] = self._image
@@ -201,9 +218,7 @@ class SandboxedBackend:
         out = await self._pools["triage"].call({"op": "triage", "alert": alert, "guard": guard})
         return TriageResult.from_dict(out)
 
-    async def verify(
-        self, alert: str, triage: TriageResult, injection: dict[str, Any]
-    ) -> VerifyResult:
+    async def verify(self, alert: str, triage: TriageResult, injection: dict[str, Any]) -> VerifyResult:
         out = await self._pools["verify"].call(
             {"op": "verify", "alert": alert, "triage": triage.to_dict(), "injection": injection}
         )

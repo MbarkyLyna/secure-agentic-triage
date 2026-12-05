@@ -42,8 +42,16 @@ def test_worker_env_has_no_master_key_or_db(settings) -> None:  # type: ignore[n
 def test_container_command_is_locked_down() -> None:
     cmd = docker_command("triage", "mock", ["LLM_API_KEY"], network="none")
     joined = " ".join(cmd)
-    for flag in ("--read-only", "--cap-drop ALL", "--security-opt no-new-privileges", "--user 65534:65534",
-                 "--pids-limit", "--memory", "--tmpfs", "--network none"):
+    for flag in (
+        "--read-only",
+        "--cap-drop ALL",
+        "--security-opt no-new-privileges",
+        "--user 65534:65534",
+        "--pids-limit",
+        "--memory",
+        "--tmpfs",
+        "--network none",
+    ):
         assert flag in joined
     assert "-v " not in joined and "--mount" not in joined and "--privileged" not in joined
     assert "LLM_API_KEY=" not in joined  # values never on the command line
@@ -56,7 +64,9 @@ def _image_present() -> bool:
     return subprocess.run([exe, "image", "inspect", "secure-triage-worker:latest"], capture_output=True).returncode == 0
 
 
-@pytest.mark.skipif(not docker_available() or not _image_present(), reason="needs Docker and the secure-triage-worker image")
+@pytest.mark.skipif(
+    not docker_available() or not _image_present(), reason="needs Docker and the secure-triage-worker image"
+)
 @pytest.mark.docker
 def test_container_mode_blocks_key_db_and_fs(tmp_path: Path) -> None:
     """With no mounts, the container cannot see the key file or DB; its rootfs is read-only."""
@@ -65,6 +75,10 @@ def test_container_mode_blocks_key_db_and_fs(tmp_path: Path) -> None:
         "print(json.dumps({'key':os.path.exists('/host/key.bin'),'root_write':"
         "bool(os.access('/usr',os.W_OK))}))"
     )
-    out = subprocess.run(docker_command("triage", "mock", [], network="none")[:-6] + ["python", "-c", script],
-                         capture_output=True, text=True, timeout=60)
+    out = subprocess.run(
+        docker_command("triage", "mock", [], network="none")[:-6] + ["python", "-c", script],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert '"key": false' in out.stdout and '"root_write": false' in out.stdout

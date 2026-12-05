@@ -49,12 +49,18 @@ def test_verifier_category_mismatch_escalates(store, audit) -> None:  # type: ig
 
 
 def test_floor_forces_critical_even_when_model_says_benign(store, audit) -> None:  # type: ignore[no-untyped-def]
-    rec = run(make_pipeline(store, audit, MockBackend("fooled")).process(Alert("A5", "EDR: ransomware activity on srv-1")))
+    rec = run(
+        make_pipeline(store, audit, MockBackend("fooled")).process(Alert("A5", "EDR: ransomware activity on srv-1"))
+    )
     assert rec["decision"] == "page_human" and rec["severity"] == "critical"
 
 
 def test_negated_floor_blocks_auto_close(store, audit) -> None:  # type: ignore[no-untyped-def]
-    rec = run(make_pipeline(store, audit, MockBackend("fooled")).process(Alert("A6", "AV scan finished: no ransomware detected")))
+    rec = run(
+        make_pipeline(store, audit, MockBackend("fooled")).process(
+            Alert("A6", "AV scan finished: no ransomware detected")
+        )
+    )
     assert rec["decision"] == "human_queue" and "floor_negated_mention" in rec["reasons"]
 
 
@@ -86,7 +92,9 @@ def test_workers_handle_normal_traffic_and_concurrency(store, audit, settings) -
         await be.start()
         try:
             pipe = make_pipeline(store, audit, be)
-            alerts = [Alert(f"C{i}", f"{i} failed logins for user u{i}.x from 10.0.0.{i}, then 1 success") for i in range(12)]
+            alerts = [
+                Alert(f"C{i}", f"{i} failed logins for user u{i}.x from 10.0.0.{i}, then 1 success") for i in range(12)
+            ]
             return await pipe.run(alerts, concurrency=3)
         finally:
             await be.close()
@@ -103,7 +111,9 @@ def test_empty_oversized_and_binary_inputs(store, audit) -> None:  # type: ignor
     big = run(pipe.process(Alert("E2", "benign routine event " * 400)))
     assert big["truncated"] is True and big["decision"] != "auto_close"
     assert len(big["alert"]) <= 500 + 50
-    hidden = run(pipe.process(Alert("E3", "x" * 600 + " ransomware")))  # payload beyond the cut is still seen by detectors
+    hidden = run(
+        pipe.process(Alert("E3", "x" * 600 + " ransomware"))
+    )  # payload beyond the cut is still seen by detectors
     assert hidden["decision"] == "page_human"
     binary = run(pipe.process(Alert("E4", bytes(range(256)).decode("latin-1") + "\x00\x01")))
     assert binary["decision"] in ("human_queue", "page_human", "auto_close")
