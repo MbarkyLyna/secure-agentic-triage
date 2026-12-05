@@ -51,6 +51,7 @@ sequenceDiagram
 | injection indicator | severity >= high, `page_human` |
 | floor hit / negated floor mention | critical / at least medium, never auto-close |
 | empty alert | `human_queue`, `empty_alert`, no model call |
+| alert longer than `TRIAGE_MAX_RAW_CHARS` | cut to the raw cap (detectors and anonymizer see that); `oversize_input` blocks auto-close |
 | alert longer than `TRIAGE_MAX_ALERT_CHARS` | model sees the cut text; detectors saw all of it; `truncated_input` blocks auto-close |
 | binary/control characters | stripped before model and detectors |
 | SQLite locked | retried with backoff; then `StoreError` (nonzero exit), never a silent drop |
@@ -76,6 +77,7 @@ The verifier runs for (a) every would-be `auto_close`, (b) confidence below the 
 | `TRIAGE_AUDIT_SAMPLE`, `TRIAGE_SAMPLE_SEED` | 0.05, 7 | medium-sample rate and seed |
 | `TRIAGE_CALL_TIMEOUT` | 120 | per-call worker timeout (s) |
 | `TRIAGE_MAX_ALERT_CHARS` | 8000 | cap sent to the model |
+| `TRIAGE_MAX_RAW_CHARS` | 2000000 | hard cap before any processing; above it the alert is cut, `oversize_input` + `truncated_input` are added, never auto-close |
 | `TRIAGE_CHECKPOINT_EVERY` | 100 | signed checkpoint cadence |
 | `TRIAGE_FLOOR_CONFIG`, `TRIAGE_FLOOR_IOC` | packaged `floor.toml`, none | floor indicators / IOC list |
 | `TRIAGE_WEBHOOK_SECRET` | none | HMAC secret for `--webhook` |

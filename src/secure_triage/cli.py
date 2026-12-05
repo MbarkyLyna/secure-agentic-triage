@@ -143,7 +143,16 @@ async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
     if isinstance(backend, SandboxedBackend):
         await backend.start()
     cfg = PolicyConfig(s.confidence_threshold, s.audit_sample_rate, s.sample_seed)
-    pipe = Pipeline(backend, store, audit, Floor(s.floor_config), cfg, s.max_alert_chars, _build_sink(args, s))
+    pipe = Pipeline(
+        backend,
+        store,
+        audit,
+        Floor(s.floor_config),
+        cfg,
+        s.max_alert_chars,
+        _build_sink(args, s),
+        max_raw_chars=s.max_raw_chars,
+    )
     try:
         if args.follow:
             if args.input == "-":

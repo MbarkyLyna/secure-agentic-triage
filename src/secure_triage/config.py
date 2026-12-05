@@ -38,6 +38,7 @@ class Settings:
     sample_seed: int = field(default_factory=lambda: _int("TRIAGE_SAMPLE_SEED", 7))
     call_timeout_s: float = field(default_factory=lambda: _float("TRIAGE_CALL_TIMEOUT", 120.0))
     max_alert_chars: int = field(default_factory=lambda: _int("TRIAGE_MAX_ALERT_CHARS", 8000))
+    max_raw_chars: int = field(default_factory=lambda: _int("TRIAGE_MAX_RAW_CHARS", 2_000_000))
     checkpoint_every: int = field(default_factory=lambda: _int("TRIAGE_CHECKPOINT_EVERY", 100))
     floor_config: Path | None = field(
         default_factory=lambda: Path(p) if (p := os.environ.get("TRIAGE_FLOOR_CONFIG")) else None

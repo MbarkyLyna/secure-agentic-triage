@@ -81,10 +81,12 @@ class Pipeline:
         sink: Sink | None = None,
         alt_verifier: AgentBackend | None = None,
         use_ner: bool = False,
+        max_raw_chars: int = 2_000_000,
     ) -> None:
         self.backend, self.store, self.audit, self.floor = backend, store, audit, floor
         self.cfg, self.max_chars, self.sink, self.alt_verifier = cfg, max_alert_chars, sink, alt_verifier
         self._use_ner = use_ner
+        self.max_raw_chars = max_raw_chars
         self._anonymizers: dict[str, Anonymizer] = {}
 
     def anonymizer(self) -> Anonymizer:
@@ -109,15 +111,15 @@ class Pipeline:
         `never` (triage only).
         """
         t0 = time.perf_counter()
-        text, truncated = sanitize_input(raw, 10**9)  # detectors see the full text
+        text, oversize = sanitize_input(raw, self.max_raw_chars)  # detectors see everything up to the raw cap (B2.4)
         model_text, _ = sanitize_input(text, self.max_chars)
         report = inj.detect(text)
         floor = self.floor.evaluate(text)
         if anonymize:
-            anon, vault = self.anonymizer().anonymize(model_text)
+            anon, vault = await asyncio.to_thread(self.anonymizer().anonymize, model_text)  # keep the loop free (B2.3)
         else:
             anon, vault = model_text, {}
-        was_truncated = truncated or len(text) > self.max_chars
+        was_truncated = oversize or len(text) > self.max_chars
         if not text.strip():
             return self._empty(alert_id, report, floor, t0)
         triage = await self.backend.triage(anon, guard=guard)
@@ -132,7 +134,7 @@ class Pipeline:
             if self.alt_verifier is not None:
                 alt = await self.alt_verifier.verify(anon, triage, report.to_dict())
         used = verifier if reasons else None
-        extra = ("truncated_input",) if was_truncated else ()
+        extra = (("oversize_input",) if oversize else ()) + (("truncated_input",) if was_truncated else ())
         pol = decide(triage, used, floor, report.flagged, self.cfg, extra)
         ms = (time.perf_counter() - t0) * 1000
         return Assessment(

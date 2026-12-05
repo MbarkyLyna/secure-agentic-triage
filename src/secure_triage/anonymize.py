@@ -7,10 +7,12 @@ match a pattern are NOT covered. An optional Presidio NER stage can be enabled
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import hmac
 import ipaddress
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -61,8 +63,8 @@ def _c(pattern: str, flags: int = re.I) -> re.Pattern[str]:
 
 # Order == priority (earlier rules win overlaps).
 RULES: list[Rule] = [
-    Rule("CRED", _c(r"\b[a-z][a-z0-9+.-]*://([^\s/@]+)@"), group=1),
-    Rule("EMAIL", _c(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
+    Rule("CRED", _c(r"(?<![\w.+-])[a-z][a-z0-9+.-]{0,29}://([^\s/@]{1,512})@"), group=1),
+    Rule("EMAIL", _c(r"(?<![\w.+-])[\w.+-]{1,128}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,10}")),
     Rule("USER", _c(r"[\\/]users[\\/]([^\\/\s\"']+)"), group=1),
     Rule("USER", _c(r"/home/([^/\s\"']+)"), group=1),
     Rule("USER", _c(r"(?-i:\b[A-Z][A-Z0-9-]{1,14})\\([\w.$-]+)"), group=0),
@@ -100,7 +102,8 @@ RULES: list[Rule] = [
     Rule(
         "HOST", _c(r"\b(?:srv|server|wks|ws|db|dc|app|web|sql|fs|mail|vpn|fw|lt|pc|laptop|desktop|vm|node)[-_][\w-]+\b")
     ),
-    Rule("HOST", _c(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:corp|local|lan|internal|intra|ad)\b")),
+    # B2: anchored start + bounded labels; the unanchored form rescanned the dotted chain from every start (quadratic)
+    Rule("HOST", _c(r"(?<![\w.-])[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,10}\.(?:corp|local|lan|internal|intra|ad)\b")),
 ]
 
 
@@ -121,9 +124,14 @@ class Anonymizer:
         self._key = pseudonym_key
         self._len = token_len
         self._owner: dict[str, tuple[str, str]] = {}
+        self._lock = threading.Lock()  # assess() runs the anonymizer in worker threads (B2.3)
         self._ner = _load_ner() if ner else None
 
     def _token(self, kind: str, value: str) -> str:
+        with self._lock:
+            return self._token_locked(kind, value)
+
+    def _token_locked(self, kind: str, value: str) -> str:
         norm = normalize_surface(value)
         digest = hmac.new(self._key, f"{kind}|{norm}".encode(), hashlib.sha256).hexdigest()
         length = self._len
@@ -154,10 +162,19 @@ class Anonymizer:
         if self._ner is not None:
             for s, e, kind in self._ner(text):
                 candidates.append((len(RULES), s, e, kind))
+        # B2: chosen spans are disjoint, so only the neighbours at the insertion point can overlap (O(n log n)).
+        starts: list[int] = []
+        ends: list[int] = []
+        kinds: list[str] = []
         for _prio, s, e, kind in sorted(candidates):
-            if all(e <= cs or s >= ce for cs, ce, _ in chosen):
-                chosen.append((s, e, kind))
-        return sorted(chosen)
+            i = bisect.bisect_right(starts, s)
+            if (i > 0 and ends[i - 1] > s) or (i < len(starts) and starts[i] < e):
+                continue
+            starts.insert(i, s)
+            ends.insert(i, e)
+            kinds.insert(i, kind)
+        chosen = list(zip(starts, ends, kinds, strict=True))
+        return chosen
 
     def anonymize(self, text: str) -> tuple[str, dict[str, list[str]]]:
         """Return (anonymized text, vault mapping token -> list of original surface forms)."""
