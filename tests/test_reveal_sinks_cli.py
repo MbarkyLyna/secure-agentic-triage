@@ -77,10 +77,12 @@ def test_jsonl_and_stdout_sinks(tmp_path: Path, capsys) -> None:  # type: ignore
 class _Handler(BaseHTTPRequestHandler):
     fail_first = 0
     seen: list[tuple[bytes, str]] = []
+    last_ts: list[str] = []
 
     def do_POST(self) -> None:  # noqa: N802
         body = self.rfile.read(int(self.headers["Content-Length"]))
         type(self).seen.append((body, self.headers.get("X-Triage-Signature", "")))
+        type(self).last_ts.append(self.headers.get("X-Triage-Timestamp", ""))
         if len(type(self).seen) <= type(self).fail_first:
             self.send_response(503)
         else:
@@ -92,7 +94,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def _server(fail_first: int) -> tuple[HTTPServer, str]:
-    handler = type("H", (_Handler,), {"fail_first": fail_first, "seen": []})
+    handler = type("H", (_Handler,), {"fail_first": fail_first, "seen": [], "last_ts": []})
     srv = HTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_port}/hook"
@@ -106,7 +108,10 @@ def test_webhook_signature_and_retry(tmp_path: Path) -> None:
     srv.shutdown()
     assert len(seen) == 3 and not (tmp_path / "dl.jsonl").exists()
     body, sig = seen[-1]
-    assert sig == "sha256=" + hmac.new(b"s3cret", body, hashlib.sha256).hexdigest()
+    ts = srv.RequestHandlerClass.last_ts[-1]  # type: ignore[attr-defined]
+    assert (
+        sig == "sha256=" + hmac.new(b"s3cret", ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+    )  # H4: timestamp is signed
 
 
 def test_webhook_dead_letter_when_exhausted(tmp_path: Path) -> None:

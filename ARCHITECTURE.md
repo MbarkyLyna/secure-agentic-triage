@@ -122,3 +122,8 @@ and downgrades `response_format` per call only (never stored on the instance).
 ## Pseudonymization order and the vault (B3, B7)
 
 The full (raw-capped) text is anonymized first; the anonymized text is then cut at the last whitespace at or before `TRIAGE_MAX_ALERT_CHARS` and never inside a `<KIND_hex>` token. Only vault entries that survive in the kept text are stored. Vault v2 is `{"v": 2, "map": {token: [original of every occurrence, in order]}}` so `reveal` restores the text exactly (tokens are case-folded for correlation, originals are not). v1 vaults (distinct forms, first form wins) are still read unchanged.
+
+
+## Sinks (H4)
+
+`JsonlSink` creates its directory `0700` and files `0600` (POSIX; on Windows restrict the directory with NTFS ACLs, the bits are not enforced). Webhooks POST with `X-Triage-Timestamp` (unix seconds) and `X-Triage-Signature: sha256=HMAC(secret, timestamp + "." + body)`. A receiver must (1) recompute the HMAC over the received timestamp and raw body and compare in constant time, (2) reject the request if `abs(now - timestamp) > 300 s`, and (3) optionally remember recent signatures to reject exact replays inside that window. Each retry is re-signed with a fresh timestamp.
