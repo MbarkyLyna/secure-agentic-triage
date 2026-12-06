@@ -2,7 +2,7 @@
 
 A reference implementation and evaluation harness for LLM-assisted SIEM alert triage: alerts are pseudonymized, triaged by one model call, challenged by a second differently-prompted call, checked by deterministic detectors, and routed to `auto_close | human_queue | page_human`. Records are stored encrypted per retention epoch and every decision is written to an HMAC-chained, Ed25519-checkpointed audit log.
 
-> **Status: engineering is done and tested offline; no LLM has been evaluated yet.** The headline results table below is **PENDING LIVE RUN** (needs `LLM_API_KEY`). Nothing here is a production product or a compliance claim. Read `THREAT_MODEL.md` before trusting any control.
+> **Status: NOT ready for real alerts.** Engineering fixes are in and tested offline, but there is **no measured model result** and the production gate is closed: see [`docs/PRODUCTION_GATE.md`](docs/PRODUCTION_GATE.md) and run `python scripts/gate_check.py`. The headline results table below is **PENDING LIVE RUN** (needs `LLM_API_KEY`). `triage run` is in shadow mode by default (never auto-closes). Nothing here is a production product or a compliance claim. Read `THREAT_MODEL.md` before trusting any control.
 
 ```mermaid
 flowchart LR
@@ -23,11 +23,12 @@ flowchart LR
 ## Quickstart (mock mode, no key needed)
 
 ```bash
-uv sync                                   # needs a committed uv.lock first: see TODO_HUMAN.md #1 (or: pip install -e .)
+uv sync --frozen                          # uv.lock is committed (or: pip install -e .)
 uv run triage keygen --out ./key.bin      # master key (0600) + Ed25519 signing key
 export TRIAGE_KEY_FILE=./key.bin TRIAGE_DB=./triage.db
 uv run triage eval --n 120                # MOCK banner; exit 0; writes anchors/ + runs/eval-mock/
 uv run triage verify --anchor anchors/eval-$(date +%F).jsonl
+whoami > ./reveal-allow.txt && chmod 600 ./reveal-allow.txt && export TRIAGE_REVEAL_ALLOWLIST=./reveal-allow.txt  # who may reveal (OS account, not authentication)
 uv run triage reveal --id A0001 --reason "demo"   # audited re-identification
 uv run triage queue --decision page_human --limit 5
 ```

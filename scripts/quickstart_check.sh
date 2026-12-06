@@ -14,6 +14,8 @@ triage keygen --out ./key.bin
 export TRIAGE_KEY_FILE=./key.bin TRIAGE_DB=./triage.db
 triage eval --n 120
 triage verify --anchor "anchors/eval-$(date +%F).jsonl"
+whoami > ./reveal-allow.txt && chmod 600 ./reveal-allow.txt
+export TRIAGE_REVEAL_ALLOWLIST=./reveal-allow.txt
 triage reveal --id A0001 --reason "demo"
 triage queue --decision page_human --limit 5
 echo "quickstart OK"
