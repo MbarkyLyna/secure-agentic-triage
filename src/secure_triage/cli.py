@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
-import getpass
 import hashlib
 import json
 import os
@@ -37,7 +36,7 @@ from .models import Alert, Decision
 from .netutil import ConfigError, open_url, read_capped, validate_url
 from .pipeline import Pipeline
 from .policy import PolicyConfig
-from .reveal import RevealDenied, RevealError, check_reveal_access, reveal
+from .reveal import RevealDenied, RevealError, check_reveal_access, current_user, reveal
 from .sandbox.process import SandboxedBackend
 from .shadow import compare
 from .sinks import JsonlSink, MultiSink, Sink, StdoutSink, WebhookSink
@@ -280,6 +279,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
     pub_path = Path(args.pubkey) if args.pubkey else (Path(str(s.key_file) + ".ed25519.pub") if s.key_file else None)
     if pub_path is not None and pub_path.exists():
         pub = load_public_key(pub_path)
+    if args.anchor and not Path(args.anchor).is_file():
+        raise ConfigError(f"anchor file not found: {args.anchor} (create one with `triage anchor --out FILE`)")
     anchors = read_anchors(Path(args.anchor)) if args.anchor else []
     rep = audit.verify(pub, anchors, check_hmac=not args.public_only)
     print(f"entries={rep.entries} head={rep.head} checks={','.join(rep.checks)}")
@@ -350,7 +351,7 @@ def cmd_reveal(args: argparse.Namespace) -> int:
     try:
         os_user = check_reveal_access()
     except RevealDenied as exc:
-        audit.append("reveal_denied", {"id": args.id, "os_user": getpass.getuser(), "why": str(exc)[:200]})
+        audit.append("reveal_denied", {"id": args.id, "os_user": current_user(), "why": str(exc)[:200]})
         print(f"reveal refused: {exc}", file=sys.stderr)
         return 2
     try:

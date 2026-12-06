@@ -59,7 +59,12 @@ def settings(keydir: Path) -> Settings:
 
 def clean_env() -> dict[str, str]:
     """Environment for CLI subprocesses (no inherited secrets/config)."""
-    keep = {k: v for k, v in os.environ.items() if k in ("PATH", "SYSTEMROOT", "PYTHONPATH", "HOME", "TEMP", "TMP")}
+    keep = {
+        k: v
+        for k, v in os.environ.items()
+        if k
+        in ("PATH", "SYSTEMROOT", "PYTHONPATH", "HOME", "TEMP", "TMP", "USERNAME", "USER", "LOGNAME", "USERPROFILE")
+    }
     return keep
 
 

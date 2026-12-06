@@ -111,6 +111,7 @@ def cli_env(keydir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pa
         "LLM_LOCAL_ONLY",
         "TRIAGE_ENABLE_AUTOCLOSE",
         "TRIAGE_SHADOW",
+        "TRIAGE_REVEAL_ALLOWLIST",
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("TRIAGE_KEY_FILE", str(keydir / "key.bin"))
@@ -188,9 +189,10 @@ def test_reveal_allowlist_rules(
     os.chmod(allow, 0o600)
     assert cli.main(["reveal", "--id", "A1", "--reason", "IR-1"]) == 2  # user not listed
     allow.write_text(f"someone-else\n{getpass.getuser()}\n")
-    os.chmod(allow, 0o666)
-    assert cli.main(["reveal", "--id", "A1", "--reason", "IR-1"]) == 2  # mode too open
-    os.chmod(allow, 0o600)
+    if os.name == "posix":  # Windows has no 0600 check: restrict the file with icacls (see ARCHITECTURE.md)
+        os.chmod(allow, 0o666)
+        assert cli.main(["reveal", "--id", "A1", "--reason", "IR-1"]) == 2  # mode too open
+        os.chmod(allow, 0o600)
     assert cli.main(["reveal", "--id", "A1", "--reason", "IR-1", "--actor", "mallory"]) == 0  # --actor is only a label
     capsys.readouterr()
     store, audit = cli.open_store(cli._settings(type("A", (), {"key_file": None, "db": None})()))
@@ -199,3 +201,30 @@ def test_reveal_allowlist_rules(
     assert payload["os_user"] == getpass.getuser() and payload["actor"] == "mallory"
     monkeypatch.setenv("TRIAGE_REVEAL_ALLOWLIST", str(tmp_path / "missing.txt"))
     assert cli.main(["reveal", "--id", "A1", "--reason", "IR-1"]) == 2
+
+
+def test_reveal_denies_cleanly_when_the_os_user_is_unknown(
+    cli_env: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import getpass
+
+    _prep_reveal(cli_env)
+    allow = tmp_path / "allow.txt"
+    allow.write_text("unknown\n")
+    os.chmod(allow, 0o600)
+    monkeypatch.setenv("TRIAGE_REVEAL_ALLOWLIST", str(allow))
+
+    def boom() -> str:
+        raise OSError("No username set in the environment")
+
+    monkeypatch.setattr(getpass, "getuser", boom)
+    assert (
+        cli.main(["reveal", "--id", "A1", "--reason", "IR-1"]) == 2
+    )  # refused, no traceback, even if "unknown" is listed
+    assert "cannot determine the OS user" in capsys.readouterr().err
+
+
+def test_verify_with_a_missing_anchor_file_is_a_clean_error(cli_env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _prep_reveal(cli_env)
+    assert cli.main(["verify", "--anchor", "no-such-anchor.jsonl"]) == 2
+    assert "anchor file not found" in capsys.readouterr().err

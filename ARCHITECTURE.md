@@ -117,7 +117,7 @@ and downgrades `response_format` per call only (never stored on the instance).
 * **Kill switch:** `TRIAGE_DISABLE_AUTOCLOSE=1` removes `auto_close` from the possible outcomes (reason `autoclose_disabled`); pages are never downgraded.
 * **Category-aware auto-close (H1):** only `TRIAGE_AUTOCLOSE_CATEGORIES` (default `benign,reconnaissance,brute_force,policy_violation`) can auto-close; anything else gets `category_not_autoclosable`.
 * **Config validation (B6):** out-of-range or non-numeric values raise `ConfigError` (message names the variable and value, exit 2); a confidence threshold below 0.5 warns.
-* **`reveal` access control:** `TRIAGE_REVEAL_ALLOWLIST` names a 0600 file (owned by the caller) with one OS username per line; the OS user must be listed. Refusals are audited as `reveal_denied`; granted reveals record `os_user`. This is access control by OS account, not authentication.
+* **`reveal` access control:** `TRIAGE_REVEAL_ALLOWLIST` names a 0600 file (owned by the caller) with one OS username per line; the OS user must be listed. Refusals are audited as `reveal_denied`; granted reveals record `os_user`. This is access control by OS account, not authentication. On Windows only the user-name check applies (the 0600/owner checks are POSIX); restrict the allowlist file with `icacls FILE /inheritance:r /grant:r %USERNAME%:F`. If the OS user cannot be determined, `reveal` is refused.
 
 ## Pseudonymization order and the vault (B3, B7)
 

@@ -18,6 +18,14 @@ class RevealError(Exception):
     """Raised when a reveal is refused or impossible (empty reason, purged, unknown id)."""
 
 
+def current_user() -> str:
+    """OS user name, or `unknown` when the environment has none (services, scheduled tasks); never raises."""
+    try:
+        return getpass.getuser()
+    except (OSError, KeyError, ImportError):
+        return "unknown"
+
+
 class RevealDenied(Exception):
     """The OS account is not allowed to run `reveal` (gate item 7)."""
 
@@ -28,7 +36,9 @@ def check_reveal_access() -> str:
     current user with no group/other permissions (0600). Anyone who can become that OS user, or who holds the master key
     and DB, can still reveal; see THREAT_MODEL.md. Returns the OS user name for the audit event.
     """
-    user = getpass.getuser()
+    user = current_user()
+    if user == "unknown":
+        raise RevealDenied("cannot determine the OS user (no USERNAME/USER/LOGNAME in the environment)")
     path_s = os.environ.get("TRIAGE_REVEAL_ALLOWLIST")
     if not path_s:
         raise RevealDenied("TRIAGE_REVEAL_ALLOWLIST is not set: no one is allowed to reveal")
@@ -68,9 +78,9 @@ def reveal(
     access control rests on -- see THREAT_MODEL.md."""
     if not reason or not reason.strip():
         raise RevealError("a non-empty --reason is required")
-    who = actor or getpass.getuser()
+    who = actor or current_user()
     audit.append(
-        "reveal", {"id": alert_id, "actor": who, "os_user": os_user or getpass.getuser(), "reason": reason.strip()}
+        "reveal", {"id": alert_id, "actor": who, "os_user": os_user or current_user(), "reason": reason.strip()}
     )
     try:
         record = store.get_record(alert_id)
