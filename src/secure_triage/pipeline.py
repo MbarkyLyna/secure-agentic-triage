@@ -14,7 +14,7 @@ from .anonymize import Anonymizer, truncate_anonymized
 from .audit import AuditLog
 from .crypto import epoch_for
 from .floor import Floor, FloorResult
-from .models import Alert, Decision, FailureReason, Severity, TriageResult, VerifyResult
+from .models import Alert, Decision, Severity, TriageResult, VerifyResult
 from .policy import PolicyConfig, PolicyOutput, decide, verification_reasons
 from .sinks import Sink
 from .store import Store, StoreError
@@ -91,6 +91,7 @@ class Pipeline:
         self.max_raw_chars = max_raw_chars
         self.shadow = shadow  # record decisions, never auto-close, emit nothing to sinks
         self._anonymizers: dict[str, Anonymizer] = {}
+        self._locks: dict[str, asyncio.Lock] = {}
 
     def anonymizer(self) -> Anonymizer:
         epoch = epoch_for(time.time())
@@ -162,7 +163,7 @@ class Pipeline:
             alert_id,
             "",
             {},
-            TriageResult.failed(FailureReason.PARSE),
+            TriageResult("unknown", Severity.MEDIUM, 0.0, "empty alert"),  # B8: no failure; reason is `empty_alert`
             None,
             None,
             [],
@@ -205,13 +206,15 @@ class Pipeline:
 
     async def process(self, alert: Alert, *, force: bool = False) -> dict[str, Any]:
         """Assess, persist (record + vault + audit in ONE transaction) and emit to the sink."""
-        if not force and self.store.has_record(alert.id):
-            rec = self.store.get_record(alert.id)
-            return {**rec, "skipped": True}
-        a = await self.assess(alert.id, alert.raw)
-        if self.shadow:
-            a = self._shadowed(a)
-        return self.persist(alert.id, a)
+        lock = self._locks.setdefault(alert.id, asyncio.Lock())  # B8: duplicate ids in flight are serialized
+        async with lock:
+            if not force and self.store.has_record(alert.id):
+                rec = self.store.get_record(alert.id)
+                return {**rec, "skipped": True}
+            a = await self.assess(alert.id, alert.raw)
+            if self.shadow:
+                a = self._shadowed(a)
+            return self.persist(alert.id, a)
 
     @staticmethod
     def _shadowed(a: Assessment) -> Assessment:

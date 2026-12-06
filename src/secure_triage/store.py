@@ -40,6 +40,7 @@ class Store:
         busy_timeout_s: float = 30.0,
         retries: int = 5,
         retry_sleep_s: float = 0.2,
+        read_only: bool = False,
     ) -> None:
         self.path = Path(path)
         self.crypto = crypto
@@ -47,6 +48,12 @@ class Store:
         self.retry_sleep_s = retry_sleep_s
         self._depth = 0
         self._epoch_cache: dict[str, EpochKeys] = {}
+        if read_only:  # B8: strictly read-only (public verification must not modify the database it audits)
+            self.conn = sqlite3.connect(
+                f"{self.path.resolve().as_uri()}?mode=ro", uri=True, timeout=busy_timeout_s, isolation_level=None
+            )
+            self.conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_s * 1000)}")
+            return
         self.conn = sqlite3.connect(str(self.path), timeout=busy_timeout_s, isolation_level=None)
         self.conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_s * 1000)}")
         self._retry(lambda: self.conn.execute("PRAGMA journal_mode=WAL"))

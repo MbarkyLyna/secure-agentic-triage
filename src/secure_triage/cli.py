@@ -296,7 +296,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
 def open_store_for_verify(s: Settings, args: argparse.Namespace) -> tuple[Store, AuditLog]:
     if args.public_only:
         crypto = Crypto(b"\x00" * 32)  # unused: no HMAC/decrypt in public-only mode
-        return Store(s.db_path, crypto), AuditLog(Store(s.db_path, crypto))
+        ro = Store(s.db_path, crypto, read_only=True)  # one read-only connection (B8)
+        return ro, AuditLog(ro)
     return open_store(s)
 
 
