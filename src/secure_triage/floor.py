@@ -20,7 +20,7 @@ from typing import Any
 
 from .textnorm import views
 
-# B1: negation is deliberately NARROW. A generic "did not / n't / cannot" before an arbitrary verb is NOT negation
+# negation is deliberately NARROW. A generic "did not / n't / cannot" before an arbitrary verb is NOT negation
 # ("EDR did not block mimikatz" is the most dangerous phrasing there is). Anything we cannot parse is a hit.
 _NEGATOR = r"(?:no|not|zero|none|without|never)"
 _DETECT_VERB = (

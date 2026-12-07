@@ -1,4 +1,4 @@
-"""T3.5: HKDF sub-keys, epochs, crypto-shredding, key file safety, signing."""
+"""HKDF sub-keys, epochs, crypto-shredding, key file safety, signing."""
 
 from __future__ import annotations
 

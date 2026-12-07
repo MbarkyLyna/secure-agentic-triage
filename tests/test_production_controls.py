@@ -1,4 +1,4 @@
-"""H1 category-aware auto-close, kill switch (gate item 9), shadow mode (gate item 8), reveal allowlist (gate item 7)."""
+"""Category-aware auto-close, kill switch, shadow mode, reveal allowlist."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _ok(category: str) -> VerifyResult:
     return VerifyResult(True, category, None, "r")  # type: ignore[call-arg]
 
 
-# ---- H1 ----
+# ---- category-aware auto-close ----
 @pytest.mark.parametrize("cat", ["benign", "reconnaissance", "brute_force", "policy_violation"])
 def test_default_autoclosable_categories_close(cat: str) -> None:
     out = decide(_tri(cat), _ok(cat), CLEAN, False, PolicyConfig())

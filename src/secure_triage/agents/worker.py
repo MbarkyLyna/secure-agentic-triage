@@ -20,7 +20,7 @@ from .thin import CallFailure, _JsonModeRejected
 
 
 class BrokeredTransport:
-    """Transport for the broker mode (H2): the worker has no key and no network; the parent makes the HTTP call.
+    """Transport for the broker mode: the worker has no key and no network; the parent makes the HTTP call.
 
     Writes `{"op":"llm_http","body":...}` to the protocol stream and blocks for `{"ok":...}` on stdin.
     """
@@ -75,7 +75,7 @@ def _failure(role: str) -> dict[str, Any]:
 
 
 def serve(role: str, spec: str, stdin: TextIO, out: TextIO, broker: bool = False) -> None:
-    """Serve requests until stdin closes. With `broker`, model calls are proxied through the parent (H2)."""
+    """Serve requests until stdin closes. With `broker`, model calls are proxied through the parent."""
     backend = make_backend(spec, transport=BrokeredTransport(stdin, out) if broker else None)
     loop = asyncio.new_event_loop()
     try:

@@ -19,12 +19,12 @@ DEFAULT_AUTOCLOSE_CATEGORIES = frozenset({"benign", "reconnaissance", "brute_for
 
 @dataclass(frozen=True)
 class PolicyConfig:
-    """Tunable thresholds (documented in ARCHITECTURE.md). Validated: a bad value fails closed, loudly (B6)."""
+    """Tunable thresholds (documented in ARCHITECTURE.md). Validated: a bad value fails closed, loudly."""
 
     confidence_threshold: float = 0.7
     audit_sample_rate: float = 0.05
     sample_seed: int = 7
-    autoclose_categories: frozenset[str] = DEFAULT_AUTOCLOSE_CATEGORIES  # H1: other categories never auto-close
+    autoclose_categories: frozenset[str] = DEFAULT_AUTOCLOSE_CATEGORIES  # other categories never auto-close
     autoclose_disabled: bool = False  # kill switch (TRIAGE_DISABLE_AUTOCLOSE=1): nothing auto-closes
 
     def __post_init__(self) -> None:
@@ -109,7 +109,7 @@ def decide(
         sev = max_severity(sev, Severity.MEDIUM)
         blockers.append("floor_negated_mention")
     if triage.category not in cfg.autoclose_categories:
-        blockers.append("category_not_autoclosable")  # H1
+        blockers.append("category_not_autoclosable")
     if cfg.autoclose_disabled:
         blockers.append("autoclose_disabled")  # kill switch; never downgrades a page
     reasons = list(blockers)

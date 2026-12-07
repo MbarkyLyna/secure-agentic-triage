@@ -27,7 +27,7 @@ def current_user() -> str:
 
 
 class RevealDenied(Exception):
-    """The OS account is not allowed to run `reveal` (gate item 7)."""
+    """The OS account is not allowed to run `reveal`."""
 
 
 def check_reveal_access() -> str:
@@ -92,7 +92,7 @@ def reveal(
         audit.append("reveal_failed", {"id": alert_id, "actor": who, "why": "epoch key destroyed"})
         raise RevealError(f"{alert_id}: epoch key destroyed; identities are no longer recoverable") from exc
     alert_text = str(record.get("alert", ""))
-    if isinstance(vault, dict) and vault.get("v") == 2:  # B7: per-occurrence originals, exact restore
+    if isinstance(vault, dict) and vault.get("v") == 2:  # per-occurrence originals, exact restore
         text = deanonymize(alert_text, vault["map"])
     else:  # legacy v1 vault: distinct forms, first form wins (unchanged behaviour)
         text = deanonymize_v1(alert_text, vault)

@@ -1,4 +1,4 @@
-"""Shadow-mode comparison: what the model WOULD have decided vs what the analysts decided (gate item 8)."""
+"""Shadow-mode comparison: what the model WOULD have decided vs what the analysts decided."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
-"""Parent-side LLM broker (H2): the API key and the network live here, never in the worker.
+"""Parent-side LLM broker: the API key and the network live here, never in the worker.
 
 A worker (for the `thin` backend) sends `{"op":"llm_http","body":{...}}`; the broker validates the body, forwards it
-through the transport (fixed destination: LLM_BASE_URL + /chat/completions, B5 rules) and answers
+through the transport (fixed destination: LLM_BASE_URL + /chat/completions) and answers
 `{"ok":true,"data":{...}}` or `{"ok":false,"reason":"HTTP|RATE_LIMIT|TIMEOUT",...}`.
 One broker instance serves one worker, so the per-request call budget is per worker.
 """

@@ -49,6 +49,10 @@ MOCK_BANNER = "!! MOCK MODE: a deterministic keyword fake stands in for the LLM.
 
 def _settings(args: argparse.Namespace) -> Settings:
     s = Settings()
+    if getattr(args, "rpm", None) is not None:
+        s.rpm = args.rpm
+        if s.rpm < 0:
+            raise ConfigError(f"--rpm must be >= 0, got {s.rpm}")
     validate_url(s.llm_base_url, "LLM_BASE_URL")
     if getattr(args, "key_file", None):
         s.key_file = Path(args.key_file)
@@ -85,7 +89,7 @@ def make_agents(args: argparse.Namespace, s: Settings) -> AgentBackend:
     """In-process for `--sandbox none`, else workers in processes/containers."""
     spec = args.backend or ("mock" if s.llm_mode() == "mock" else "thin")
     if args.sandbox == "none":
-        return make_backend(spec)
+        return make_backend(spec, rpm=s.rpm)
     return SandboxedBackend(spec, s, concurrency=args.concurrency, mode=args.sandbox)
 
 
@@ -113,7 +117,7 @@ def _reject_error(exc: Exception) -> str:
 
 
 def iter_alert_stream(lines: Iterable[str], start_index: int = 0) -> Iterator[Alert | Reject]:
-    """Parse JSONL line by line; a bad line becomes a `Reject`, it never aborts the stream (B4)."""
+    """Parse JSONL line by line; a bad line becomes a `Reject`, it never aborts the stream."""
     for i, line in enumerate(lines, start=start_index):
         try:
             alert = parse_alert_line(line, i)
@@ -206,9 +210,7 @@ def cmd_keygen(args: argparse.Namespace) -> int:
 async def _run_alerts(args: argparse.Namespace, s: Settings) -> int:
     shadow = bool(args.shadow)
     if not shadow and os.environ.get("TRIAGE_ENABLE_AUTOCLOSE") != "1":
-        raise ConfigError(
-            "--no-shadow turns auto-close on; it also needs TRIAGE_ENABLE_AUTOCLOSE=1 (see docs/PRODUCTION_GATE.md)"
-        )
+        raise ConfigError("--no-shadow turns auto-close on; it also needs TRIAGE_ENABLE_AUTOCLOSE=1")
     store, audit = open_store(s)
     backend = make_agents(args, s)
     if isinstance(backend, SandboxedBackend):
@@ -297,7 +299,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
 def open_store_for_verify(s: Settings, args: argparse.Namespace) -> tuple[Store, AuditLog]:
     if args.public_only:
         crypto = Crypto(b"\x00" * 32)  # unused: no HMAC/decrypt in public-only mode
-        ro = Store(s.db_path, crypto, read_only=True)  # one read-only connection (B8)
+        ro = Store(s.db_path, crypto, read_only=True)  # one read-only connection
         return ro, AuditLog(ro)
     return open_store(s)
 
@@ -417,6 +419,12 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--backend", help="thin | crewai | autogen | mock[:scenario] (default: mock without key, else thin)")
     p.add_argument("--sandbox", choices=["none", "process", "container"], default="process")
     p.add_argument("--concurrency", type=int, default=1)
+    p.add_argument(
+        "--rpm",
+        type=float,
+        default=None,
+        help="max model calls per minute (free tiers: try 12); default TRIAGE_RPM or unlimited",
+    )
 
 
 def _add_run_commands(sub: Any) -> None:
@@ -484,7 +492,7 @@ def _add_admin_commands(sub: Any) -> None:
     rv.add_argument("--actor")
     rv.set_defaults(fn=cmd_reveal)
 
-    sr = sub.add_parser("shadow-report", help="compare shadow-mode decisions with analyst decisions (gate item 8)")
+    sr = sub.add_parser("shadow-report", help="compare shadow-mode decisions with analyst decisions")
     sr.add_argument(
         "--analyst-file", required=True, help='JSONL of {"id": ..., "decision": auto_close|human_queue|page_human}'
     )

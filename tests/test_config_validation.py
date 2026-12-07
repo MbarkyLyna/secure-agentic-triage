@@ -1,4 +1,4 @@
-"""B6: config must fail loudly and closed, never open or with an opaque traceback."""
+"""Config must fail loudly and closed, never open or with an opaque traceback."""
 
 from __future__ import annotations
 

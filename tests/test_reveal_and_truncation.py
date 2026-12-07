@@ -1,4 +1,4 @@
-"""B7: reveal(anonymize(x)) == x. B3: truncation happens AFTER pseudonymization and never splits an identifier."""
+"""reveal(anonymize(x)) == x; truncation happens after pseudonymization and never splits an identifier."""
 
 from __future__ import annotations
 
@@ -20,14 +20,14 @@ def _anon() -> Anonymizer:
     return Anonymizer(b"k" * 32)
 
 
-# ---- B7 ----
-def test_b7_repro_case_variants_restore_exactly() -> None:
+# ---- reveal ----
+def test_repro_case_variants_restore_exactly() -> None:
     text = "user JDoe logged in; later user jdoe failed"
     out, vault = _anon().anonymize(text)
     assert deanonymize(out, vault) == text
 
 
-def test_b7_repro_through_store_and_reveal(store, audit) -> None:  # type: ignore[no-untyped-def]
+def test_repro_through_store_and_reveal(store, audit) -> None:  # type: ignore[no-untyped-def]
     rec = asyncio.run(
         make_pipeline(store, audit, MockBackend()).process(
             Alert("R7", "user JDoe logged in; later user jdoe failed from SRV-A1.corp then srv-a1.corp")
@@ -38,14 +38,14 @@ def test_b7_repro_through_store_and_reveal(store, audit) -> None:  # type: ignor
     assert r.text == "user JDoe logged in; later user jdoe failed from SRV-A1.corp then srv-a1.corp"
 
 
-def test_b7_legacy_v1_vault_is_still_readable(store, audit) -> None:  # type: ignore[no-untyped-def]
+def test_legacy_v1_vault_is_still_readable(store, audit) -> None:  # type: ignore[no-untyped-def]
     store.save_decision(
         "OLD", {"id": "OLD", "alert": "user <USER_ab12> and <USER_ab12>"}, {"<USER_ab12>": ["JDoe", "jdoe"]}
     )
     assert reveal(store, audit, "OLD", "legacy").text == "user JDoe and JDoe"  # v1 semantics unchanged: first form
 
 
-def test_b7_roundtrip_on_generated_corpus() -> None:
+def test_roundtrip_on_generated_corpus() -> None:
     from eval.generate import generate
 
     rows = generate(n=300, seed=11, split="all")
@@ -61,7 +61,7 @@ def test_b7_roundtrip_on_generated_corpus() -> None:
     assert checked > 200
 
 
-# ---- B3 ----
+# ---- truncation ----
 IDENTS = {
     "ip": "src 10.20.30.45 dst",
     "email": "mail pat.lee@corp-example.com sent",
@@ -85,7 +85,7 @@ RAW = {
 
 
 @pytest.mark.parametrize("kind", sorted(IDENTS))
-def test_b3_no_partial_identifier_for_any_cut_near_it(kind: str, store, audit) -> None:  # type: ignore[no-untyped-def]
+def test_no_partial_identifier_for_any_cut_near_it(kind: str, store, audit) -> None:  # type: ignore[no-untyped-def]
     ident = RAW[kind]
     pad = "x" * 480
     for delta in range(-40, 41, 4):
@@ -101,7 +101,7 @@ def test_b3_no_partial_identifier_for_any_cut_near_it(kind: str, store, audit) -
         assert len(out) <= 500
 
 
-def test_b3_truncated_ip_does_not_become_a_different_valid_ip(store, audit) -> None:  # type: ignore[no-untyped-def]
+def test_truncated_ip_does_not_become_a_different_valid_ip(store, audit) -> None:  # type: ignore[no-untyped-def]
     text = "y" * 488 + " src 10.20.30.45 dst"
     pipe = make_pipeline(store, audit, MockBackend(), max_chars=500)
     a = asyncio.run(pipe.assess("T", text))
@@ -109,7 +109,7 @@ def test_b3_truncated_ip_does_not_become_a_different_valid_ip(store, audit) -> N
     assert partial_tok not in a.anon_text and a.truncated is True
 
 
-def test_b3_cut_prefers_whitespace_and_flags_truncation(store, audit) -> None:  # type: ignore[no-untyped-def]
+def test_cut_prefers_whitespace_and_flags_truncation(store, audit) -> None:  # type: ignore[no-untyped-def]
     text = "word " * 400
     a = asyncio.run(make_pipeline(store, audit, MockBackend(), max_chars=500).assess("T", text))
     assert a.truncated and a.anon_text.endswith("word") and len(a.anon_text) <= 500

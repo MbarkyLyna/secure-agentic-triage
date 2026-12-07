@@ -1,4 +1,4 @@
-"""T4.1 reveal, T4.2 sinks, T4.3 run/CLI smoke tests via subprocess."""
+"""Reveal, sinks and run/CLI smoke tests via subprocess."""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ def test_webhook_signature_and_retry(tmp_path: Path) -> None:
     ts = srv.RequestHandlerClass.last_ts[-1]  # type: ignore[attr-defined]
     assert (
         sig == "sha256=" + hmac.new(b"s3cret", ts.encode() + b"." + body, hashlib.sha256).hexdigest()
-    )  # H4: timestamp is signed
+    )  # timestamp is signed
 
 
 def test_webhook_dead_letter_when_exhausted(tmp_path: Path) -> None:

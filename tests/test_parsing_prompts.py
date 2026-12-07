@@ -1,4 +1,4 @@
-"""T1.5 / T1.6: fence breakout and robust JSON parsing."""
+"""Fence breakout and robust JSON parsing."""
 
 from __future__ import annotations
 

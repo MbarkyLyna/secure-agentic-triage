@@ -36,12 +36,12 @@ Where PII exists: **clear** in the input file, the main process memory and the d
 |---|---|---|
 | Fence nonce + escaping | alert text closing the data fence or faking role headers in the prompt | a model that follows instructions inside the (correctly fenced) text |
 | Injection detector | known override/escalation-suppression phrasing, breakout tokens, obfuscations it normalizes | URL-encoded, paraphrased, letter-spaced or novel payloads (heuristic) |
-| Verifier with different prompt/model + detector report | single-model fooling, to the degree the models fail independently (measurement PENDING) | a payload that fools both models and the detector |
+| Verifier with different prompt/model + detector report | single-model fooling, to the degree the models fail independently (not yet measured) | a payload that fools both models and the detector |
 | Floor | listed destructive/credential-theft indicators regardless of what a model says | anything not listed, non-English text, indicators split across fields |
 | Policy | any single signal being ignored (disagreement, failure, injection, floor each block auto-close) | the case where every signal is wrong |
 | Pseudonymization | leaking structured identifiers to the model/provider | free-text names, typo'd context keywords, unlabelled identifiers; linkage across alerts within an epoch |
 | Process workers | accidental env leakage, hung/crashed workers (timeout, kill, respawn) | a malicious worker: see observed table |
-| LLM broker (`thin` backend, H2) | the API key never enters the worker (env, argv or file); container workers run with `--network none`; the parent only forwards a validated body (allowlisted models, 64 KiB, call budget) to `LLM_BASE_URL` | a compromised worker can still ask the parent to call the model with pseudonymized alert text it holds (budgeted); framework backends (crewai, autogen) keep the old path with the key in the worker |
+| LLM broker (`thin` backend) | the API key never enters the worker (env, argv or file); container workers run with `--network none`; the parent only forwards a validated body (allowlisted models, 64 KiB, call budget) to `LLM_BASE_URL` | a compromised worker can still ask the parent to call the model with pseudonymized alert text it holds (budgeted); framework backends (crewai, autogen) keep the old path with the key in the worker |
 | Container workers | host files, key file, DB (no mounts), writes outside tmpfs, privilege gain, fork bombs; with the broker also all egress | framework backends in a container still need `bridge` egress and carry the key |
 | Per-epoch keys + purge | recovering identities and old records after the epoch key is destroyed | linkage/re-identification while the epoch key exists; backups taken before the purge |
 | HMAC audit chain | in-place edits, reordering, middle deletion by someone without the audit MAC key | an attacker with the MAC key (recomputes the chain) |
@@ -79,7 +79,7 @@ Reading the isolation table: process mode blocked only the master key being pres
 Reading the audit table: the HMAC chain alone catches edits, reordering and middle deletion but not tail truncation or a full rewrite by an attacker who has the MAC key. Public-key-only verification cannot see payload edits (it cannot recompute HMACs) but does catch truncation when a signed checkpoint remains. Only the external anchor catches truncation plus checkpoint deletion and a full rewrite, and only up to the anchor's sequence number.
 
 ## Metadata that is NOT encrypted
-`records(id, ts, epoch)`, `vault(id, ts, epoch)`, `audit(seq, ts, event, prev, hash)` (event names such as `triage`, `reveal`, `purge`, `eval`; payloads are encrypted), `checkpoints(seq, head, ts, sig)`, `epochs(epoch, created)`, SQLite file size/timestamps, sink files and webhook bodies (ids, decisions, severities, reasons), and anchor files. Alert ids and times therefore reveal volume and timing and may themselves identify people if ids are derived from identifiers. There is no option yet to HMAC the ids or encrypt `ts` (listed in `TODO_HUMAN.md`).
+`records(id, ts, epoch)`, `vault(id, ts, epoch)`, `audit(seq, ts, event, prev, hash)` (event names such as `triage`, `reveal`, `purge`, `eval`; payloads are encrypted), `checkpoints(seq, head, ts, sig)`, `epochs(epoch, created)`, SQLite file size/timestamps, sink files and webhook bodies (ids, decisions, severities, reasons), and anchor files. Alert ids and times therefore reveal volume and timing and may themselves identify people if ids are derived from identifiers. There is no option yet to HMAC the ids or encrypt `ts`.
 
 ## Key lifecycle
 Master key: 32 random bytes from `triage keygen`, file mode 0600, loaded by the main process only (never an inherited environment variable; the worker environment is built from an allowlist and asserted free of `TRIAGE_KEY*`/`TRIAGE_DB`). HKDF-SHA256 derives `wrap`, `audit-enc`, `audit-mac`; each epoch (UTC month) has a random secret wrapped by `wrap`, from which `epoch-enc` and `epoch-pseudonym` are derived. `purge --days N` deletes epoch secrets (and rows) for epochs that ended more than N days ago; granularity is the whole month. Signing key: separate Ed25519 file; only the public key is needed to verify. No key rotation or escrow is implemented: losing the master key loses every record.
@@ -96,10 +96,10 @@ Master key: 32 random bytes from `triage keygen`, file mode 0600, loaded by the 
 
 ## Residual risks (the three that matter most)
 1. Prompt injection is mitigated, not solved: a fooled triage + rubber-stamp verifier + undetected payload still auto-closes (`test_documented_residual_risk_undetected_injection_still_closes` demonstrates it).
-2. For `thin` the API key is out of the worker (H2) and container workers have no network; process mode still lets a compromised worker read files, open the DB and connect out (same uid, observed above), and framework backends still hold the key. Do not use `crewai`/`autogen` with real data.
+2. For `thin` the API key is out of the worker and container workers have no network; process mode still lets a compromised worker read files, open the DB and connect out (same uid, observed above), and framework backends still hold the key. Do not use `crewai`/`autogen` with real data.
 3. Everything about model quality is unmeasured until a live run exists.
 
 
-## Purge destroys bytes (H3)
+## Purge destroys bytes
 
 `triage purge` deletes the expired epoch keys and rows, then checkpoints the WAL, runs `VACUUM`, and checkpoints again (`secure_delete=ON` is set on every connection). `tests/test_h3_purge_destroys.py` scans the raw `.db` and `-wal` bytes for the destroyed ciphertext and wrapped keys. Residual: copies outside the database (filesystem snapshots, backups, SSD wear-levelling) are out of scope and must be handled by the operator. If a reader blocks the WAL truncate, `purge` exits 1 and says so.

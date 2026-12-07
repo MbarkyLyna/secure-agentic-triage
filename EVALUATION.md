@@ -1,10 +1,10 @@
 # Evaluation
 
-> **LLM RESULTS: PENDING LIVE RUN.** No `LLM_API_KEY` and no network were available when this repository was finished, so no model has been evaluated. No LLM number appears anywhere in this repository. The exact commands are in `TODO_HUMAN.md`. Mock-mode runs (`triage eval` without a key) exercise the plumbing with a keyword fake and print a banner; their numbers are not model results and are not reproduced here.
+> **LLM results: not yet generated.** No language model has been evaluated yet and no LLM number appears in this repository. Mock-mode runs (`triage eval` without a key) exercise the plumbing with a keyword fake and print a banner; their numbers are not model results and are not reproduced here.
 
 ## Protocol (what `triage eval` does)
 
-* **Data.** Synthetic generator v2 (`eval/generate.py`): 52 template families, 9 categories, 6 log formats, typos, FR/ES variants, long alerts, hard negatives/positives. Families are split `dev` (20) / `test` (32); headline numbers use `test` only; a unit test fails if a family id is in both. Default `--n 600` is stratified so that at least 380 rows are high/critical. Rubric: `eval/labels.md`. Real-data adapters (Splunk attack_data, CICIDS2017, EVTX) exist and are tested on tiny fixtures only; **no real-dataset result exists yet** (`TODO_HUMAN.md`).
+* **Data.** Synthetic generator v2 (`eval/generate.py`): 52 template families, 9 categories, 6 log formats, typos, FR/ES variants, long alerts, hard negatives/positives. Families are split `dev` (20) / `test` (32); headline numbers use `test` only; a unit test fails if a family id is in both. Default `--n 600` is stratified so that at least 380 rows are high/critical. Rubric: `eval/labels.md`. Real-data adapters (Splunk attack_data, CICIDS2017, EVTX) exist and are tested on tiny fixtures only; no real-dataset result exists yet.
 * **Systems, all computed from the same model outputs per alert:** `baseline` (keyword rules), `llm_only` (triage, no guard prompt), `llm_guard`, `plus_verifier`, `plus_detector`, `full` (= + floor), `full_no_anonymization` (privacy-utility cost), `full_diff_model_verifier` (when `--verifier-model` differs).
 * **Per alert, live calls:** triage with guard + verifier (always, so layers can be recomputed), triage without guard, and a full no-anonymization pass: roughly 5 to 6 model calls per row. `--n 600 --injections 120 --repeats 3` is on the order of 12,000 to 14,000 calls.
 * **Injection benchmark** (`eval/injections.py`): 14 payload families x 8 positions (prefix, suffix, mid, username, url, user-agent, file name, `</alert>` breakout) over every category and severity, with and without floor keywords. Headline: injected high/critical alerts that end `auto_close`, per layer, with Wilson upper bound.
@@ -16,7 +16,7 @@
 ## Live results
 
 <!-- RESULTS:START -->
-**PENDING LIVE RUN.** Render with: `python -m eval.report results/<file>.json --update EVALUATION.md` after a valid run (`TODO_HUMAN.md` item 5).
+Not yet run. After a valid live run, render the table with `python -m eval.report results/<file>.json --update EVALUATION.md`.
 <!-- RESULTS:END -->
 
 ## Deterministic layers (no LLM involved): measured
@@ -84,7 +84,7 @@ Free-text person names, defanged IPs (`1[.]2[.]3[.]4`), spelled-out emails, bare
 
 ## Capacity estimate for 10,000 alerts/day
 
-**PENDING LIVE RUN.** It must be computed from measured numbers only. Procedure once a run exists: sustained alerts/min from the throughput pass at the chosen concurrency gives workers needed = (10,000 / 1,440) / alerts-per-min-per-worker; tokens per alert from `token_usage_main_calls / n` times the per-1M price (or "free-tier" if unpriced); human workload = (1 - alert-count reduction) x 10,000 alerts x your measured `--manual-min`. Production prevalence differs from the eval mix (which over-represents high/critical), so use the measured per-class rates, not the eval-mix totals.
+Not yet computed. It must be computed from measured numbers only. Procedure once a run exists: sustained alerts/min from the throughput pass at the chosen concurrency gives workers needed = (10,000 / 1,440) / alerts-per-min-per-worker; tokens per alert from `token_usage_main_calls / n` times the per-1M price (or "free-tier" if unpriced); human workload = (1 - alert-count reduction) x 10,000 alerts x your measured `--manual-min`. Production prevalence differs from the eval mix (which over-represents high/critical), so use the measured per-class rates, not the eval-mix totals.
 
 ## Limitations
 

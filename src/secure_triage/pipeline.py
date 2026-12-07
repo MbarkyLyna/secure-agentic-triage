@@ -115,14 +115,14 @@ class Pipeline:
         `never` (triage only).
         """
         t0 = time.perf_counter()
-        text, oversize = sanitize_input(raw, self.max_raw_chars)  # detectors see everything up to the raw cap (B2.4)
+        text, oversize = sanitize_input(raw, self.max_raw_chars)  # detectors see everything up to the raw cap
         report = inj.detect(text)
         floor = self.floor.evaluate(text)
         if anonymize:
-            full, full_vault = await asyncio.to_thread(self.anonymizer().anonymize, text)  # keep the loop free (B2.3)
+            full, full_vault = await asyncio.to_thread(self.anonymizer().anonymize, text)  # keep the loop free
         else:
             full, full_vault = text, {}
-        anon, vault, cut = truncate_anonymized(full, full_vault, self.max_chars)  # B3: cut after pseudonymization
+        anon, vault, cut = truncate_anonymized(full, full_vault, self.max_chars)  # cut after pseudonymization
         was_truncated = oversize or cut
         if not text.strip():
             return self._empty(alert_id, report, floor, t0)
@@ -163,7 +163,7 @@ class Pipeline:
             alert_id,
             "",
             {},
-            TriageResult("unknown", Severity.MEDIUM, 0.0, "empty alert"),  # B8: no failure; reason is `empty_alert`
+            TriageResult("unknown", Severity.MEDIUM, 0.0, "empty alert"),  # no failure; reason is `empty_alert`
             None,
             None,
             [],
@@ -206,7 +206,7 @@ class Pipeline:
 
     async def process(self, alert: Alert, *, force: bool = False) -> dict[str, Any]:
         """Assess, persist (record + vault + audit in ONE transaction) and emit to the sink."""
-        lock = self._locks.setdefault(alert.id, asyncio.Lock())  # B8: duplicate ids in flight are serialized
+        lock = self._locks.setdefault(alert.id, asyncio.Lock())  # duplicate ids in flight are serialized
         async with lock:
             if not force and self.store.has_record(alert.id):
                 rec = self.store.get_record(alert.id)
@@ -241,7 +241,7 @@ class Pipeline:
             "truncated": a.truncated,
         }
         with self.store.txn():
-            self.store.save_decision(alert_id, record, {"v": 2, "map": a.vault})  # vault v2 (B7)
+            self.store.save_decision(alert_id, record, {"v": 2, "map": a.vault})  # vault v2
             self.audit.append("triage", audit_payload)
         if self.sink is not None and not self.shadow:  # shadow mode: nothing leaves that could trigger action
             self.sink.emit({k: v for k, v in record.items() if k != "alert"})
@@ -283,7 +283,7 @@ class Pipeline:
                     return await self.process(al)
                 except StoreError:
                     raise  # cannot persist = cannot be trusted: fatal
-                except Exception as exc:  # per-alert isolation (B4); BaseException still propagates
+                except Exception as exc:  # per-alert isolation; BaseException still propagates
                     return self._escalate_error(al.id, exc)
 
         return list(await asyncio.gather(*(one(a) for a in alerts)))

@@ -239,7 +239,7 @@ def verifier_independence(
 def blind_spot(
     rows: list[dict[str, Any]], ev: list[tuple[Assessment, Assessment, Assessment]], cfg: PolicyConfig
 ) -> dict[str, Any]:
-    """Under-triage among `medium, confident, NOT verified` alerts (T2.5)."""
+    """Under-triage among `medium, confident, NOT verified` alerts."""
     pop = [
         r
         for r, (a, _, _) in zip(rows, ev, strict=True)
@@ -406,6 +406,8 @@ def run_eval(args: argparse.Namespace) -> int:
     )
     model_id = "mock-keyword" if mode == "mock" else s.triage_model
 
+    last_err: list[str] = []
+
     async def go() -> list[dict[str, Any]] | None:
         backend = make_agents(args, s)
         alt = _alt_backend(args, s, spec)
@@ -430,10 +432,12 @@ def run_eval(args: argparse.Namespace) -> int:
                 )
                 if probe.triage.failure is not None:
                     sys.exit(
-                        f"PREFLIGHT FAILED: {probe.triage.failure.value}. Check key/model (`triage models`) and TRIAGE_DEBUG=1."
+                        f"PREFLIGHT FAILED: {probe.triage.failure.value}. Provider said: {getattr(backend, 'last_error', '') or 'n/a'}\n"
+                        "Check key/model (`triage models`). For a rate limit try --rpm 12 and wait a few minutes."
                     )
             return [await run_once(args, s, pipe, cfg, rows, inj_rows, persist=(k == 0)) for k in range(args.repeats)]
         finally:
+            last_err.append(str(getattr(backend, "last_error", "")))
             for b in (backend, alt):
                 if b is not None:
                     await b.close()
@@ -445,6 +449,8 @@ def run_eval(args: argparse.Namespace) -> int:
     if not valid and not args.allow_failures:
         print(f"REFUSING TO REPORT: {worst:.1%} of alerts hit an agent failure (limit 1%).")
         print(json.dumps(runs[0]["failures"], indent=2))
+        if last_err and last_err[0]:
+            print(f"last provider error: {last_err[0]}")
         print(
             "Re-run with TRIAGE_DEBUG=1; failures are counted by reason (TIMEOUT/PARSE/HTTP/RATE_LIMIT/CRASH/SCHEMA)."
         )

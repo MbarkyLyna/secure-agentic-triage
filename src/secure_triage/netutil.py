@@ -1,8 +1,10 @@
-"""Shared HTTP safety rules (B5): URL policy, no redirects (the API key must never follow one), capped reads."""
+"""Shared HTTP safety rules: URL policy, no redirects (the API key must never follow one), capped reads."""
 
 from __future__ import annotations
 
 import ipaddress
+import threading
+import time
 import urllib.error
 import urllib.request
 from typing import IO, Any
@@ -42,6 +44,27 @@ def validate_url(url: str, what: str) -> str:
     if parsed.scheme == "http" and _is_loopback(parsed.hostname):
         return url
     raise ConfigError(f"{what} must be https://, or http:// to a loopback host; got {url!r}")
+
+
+class RateLimiter:
+    """Client-side request spacing, shared by every thread that holds the same instance. `rpm <= 0` disables it."""
+
+    def __init__(self, rpm: float) -> None:
+        self.interval = 60.0 / rpm if rpm > 0 else 0.0
+        self._next = 0.0
+        self._lock = threading.Lock()
+        self._clock = time.monotonic
+        self._sleep = time.sleep
+
+    def wait(self) -> None:
+        if not self.interval:
+            return
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next)
+            self._next = start + self.interval
+        if start > now:
+            self._sleep(start - now)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

@@ -1,4 +1,4 @@
-"""B2.4: inputs above TRIAGE_MAX_RAW_CHARS are cut, flagged oversize_input and can never auto-close."""
+"""Inputs above TRIAGE_MAX_RAW_CHARS are cut, flagged oversize_input and can never auto-close."""
 
 from __future__ import annotations
 

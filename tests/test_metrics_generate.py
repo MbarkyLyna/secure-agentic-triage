@@ -1,4 +1,4 @@
-"""T1.4 percentiles; T5.1 generator invariants; T5.3 metrics."""
+"""Percentiles, generator invariants, metrics."""
 
 from __future__ import annotations
 

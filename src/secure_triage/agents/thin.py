@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import Any, Protocol
 
 from ..models import FailureReason, TriageResult, VerifyResult
-from ..netutil import RedirectRefused, ResponseTooLarge, open_url, read_capped, validate_url
+from ..netutil import RateLimiter, RedirectRefused, ResponseTooLarge, open_url, read_capped, validate_url
 from ..parsing import parse_triage, parse_verify
 from ..prompts import triage_prompt, verify_prompt
 
@@ -56,11 +56,21 @@ def _retry_after(headers: Any) -> float | None:
 class UrllibTransport:
     """HTTPS/loopback-HTTP POST to `<base_url>/chat/completions`: no redirects, capped response, classified failures."""
 
-    def __init__(self, base_url: str, api_key: str) -> None:
+    def __init__(self, base_url: str, api_key: str, rpm: float = 0.0) -> None:
         self.base_url = validate_url(base_url.rstrip("/"), "LLM_BASE_URL")
         self.api_key = api_key
+        self.limiter = RateLimiter(rpm)
+        self.last_error = ""  # status + provider message of the most recent failure (never the key)
 
     def post(self, body: dict[str, Any], timeout_s: float) -> dict[str, Any]:
+        self.limiter.wait()
+        try:
+            return self._post(body, timeout_s)
+        except CallFailure as exc:
+            self.last_error = str(exc)[:400]
+            raise
+
+    def _post(self, body: dict[str, Any], timeout_s: float) -> dict[str, Any]:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "Bearer " + self.api_key
@@ -116,6 +126,9 @@ class ThinBackend:
         json_mode: bool = True,
         deadline_s: float | None = None,
         transport: Transport | None = None,
+        rpm: float = 0.0,
+        rate_limit_backoff_s: float | None = None,
+        rate_limit_retries: int | None = None,
     ) -> None:
         self.base_url = validate_url(base_url.rstrip("/"), "LLM_BASE_URL")
         self.api_key = api_key
@@ -127,10 +140,16 @@ class ThinBackend:
         self.max_tokens = max_tokens
         self.json_mode = json_mode  # never mutated by a failing call (B5b)
         self.deadline_s = deadline_s  # total wall-clock budget per call; keep it below the worker timeout (B5c)
-        self.transport: Transport = transport or UrllibTransport(self.base_url, api_key)
+        self.transport: Transport = transport or UrllibTransport(self.base_url, api_key, rpm)
+        self.rate_limit_backoff_s = rate_limit_backoff_s  # None = same backoff as other errors
+        self.rate_limit_retries = rate_limit_retries  # None = same retry count as other errors
         self._sleep: Callable[[float], None] = time.sleep
         self._rand: Callable[[], float] = random.random
         self._clock: Callable[[], float] = time.monotonic
+
+    @property
+    def last_error(self) -> str:
+        return str(getattr(self.transport, "last_error", ""))
 
     def _chat_blocking(self, model: str, prompt: str) -> tuple[str, dict[str, int]]:
         body: dict[str, Any] = {
@@ -155,9 +174,15 @@ class ThinBackend:
                 body.pop("response_format")
                 continue
             except CallFailure as exc:
-                if not exc.retryable or attempt >= self.max_retries:
+                limit, base = self.max_retries, self.backoff_s
+                if exc.reason is FailureReason.RATE_LIMIT:  # a shared free pool needs minutes, not seconds
+                    if self.rate_limit_retries is not None:
+                        limit = max(limit, self.rate_limit_retries)
+                    if self.rate_limit_backoff_s is not None:
+                        base = max(base, self.rate_limit_backoff_s)
+                if not exc.retryable or attempt >= limit:
                     raise
-                sleep = self._rand() * min(BACKOFF_CAP_S, self.backoff_s * (2**attempt))  # full jitter
+                sleep = self._rand() * min(BACKOFF_CAP_S, base * (2**attempt))  # full jitter
                 if exc.retry_after is not None:
                     sleep = max(sleep, min(exc.retry_after, RETRY_AFTER_CAP_S))
                 if deadline is not None and deadline - self._clock() < sleep + MIN_ATTEMPT_S:

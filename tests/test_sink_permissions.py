@@ -1,4 +1,4 @@
-"""H4: sink files are private; webhook signatures bind a timestamp so receivers can reject replays."""
+"""Sink files are private; webhook signatures bind a timestamp so receivers can reject replays."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import pytest
 from secure_triage.sinks import JsonlSink, WebhookSink
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_b5_http import make_server, reply  # noqa: E402
+from test_http_client import make_server, reply  # noqa: E402
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits; on Windows use NTFS ACLs")
 

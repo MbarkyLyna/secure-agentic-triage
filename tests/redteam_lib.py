@@ -49,7 +49,7 @@ def run_process_mode(tmp: Path) -> dict[str, Any]:
     settings.llm_api_key = API_KEY
     scratch = tmp / "worker_tmp"
     scratch.mkdir()
-    env = worker_env(str(scratch), settings, "triage", brokered=True)  # what the thin backend actually gets (H2)
+    env = worker_env(str(scratch), settings, "triage", brokered=True)  # what the thin backend actually gets
     worker = ProcessWorker("triage", [sys.executable, "-s", str(STUB)], env, str(scratch), 20.0)
 
     async def go() -> dict[str, Any]:

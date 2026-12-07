@@ -3,7 +3,7 @@
 THIS IS NOT A SECURITY BOUNDARY. It is defense in depth against accidents and library bugs:
 same uid, same kernel, same filesystem. A compromised worker can still read any file the user can
 read (including a 0600 key file), write anywhere the user can write, and open network connections.
-For the `thin` backend the API key and the network are NOT in the worker any more (H2 broker); framework backends
+For the `thin` backend the API key and the network are NOT in the worker any more (broker); framework backends
 still carry the key. See THREAT_MODEL.md for the red-team results.
 """
 
@@ -63,8 +63,9 @@ def worker_env(tmp: str, settings: Settings, role: str, brokered: bool = False) 
         "OTEL_SDK_DISABLED": "true",
         "TRIAGE_MODEL": model,
         "VERIFIER_MODEL": model,
+        "TRIAGE_MAX_TOKENS": str(settings.max_tokens),
     }
-    if not brokered:  # H2: with the broker the worker gets neither the key nor the endpoint
+    if not brokered:  # with the broker the worker gets neither the key nor the endpoint
         env["LLM_BASE_URL"] = settings.llm_base_url
         if settings.llm_api_key:
             env["LLM_API_KEY"] = settings.llm_api_key
@@ -219,7 +220,7 @@ class SandboxedBackend:
 
     @property
     def brokered(self) -> bool:
-        """H2: the `thin` backend needs nothing in the worker that the parent cannot do, so it gets no key, no network."""
+        """The `thin` backend needs nothing in the worker that the parent cannot do, so it gets no key, no network."""
         return self.spec.partition(":")[0] == "thin"
 
     def _argv(self, role: str) -> tuple[list[str], dict[str, str]]:
@@ -228,7 +229,9 @@ class SandboxedBackend:
             return self._argv_factory(role, self.spec, self.tmp), env
         if self.mode == "container":
             names: list[str] = [
-                k for k in ("LLM_API_KEY", "LLM_BASE_URL", "TRIAGE_MODEL", "VERIFIER_MODEL") if k in env
+                k
+                for k in ("LLM_API_KEY", "LLM_BASE_URL", "TRIAGE_MODEL", "VERIFIER_MODEL", "TRIAGE_MAX_TOKENS")
+                if k in env
             ]
             kwargs: dict[str, Any] = {}
             if self._image:
@@ -243,11 +246,15 @@ class SandboxedBackend:
         argv = [py, "-s", "-m", "secure_triage.agents.worker", "--role", role, "--backend", self.spec]
         return (argv + ["--broker", "stdio"] if self.brokered else argv), env
 
+    @property
+    def last_error(self) -> str:
+        return self._transport.last_error if self._transport is not None else ""
+
     def _make_broker(self) -> LlmBroker | None:
         if not self.brokered:
             return None
         if self._transport is None:
-            self._transport = UrllibTransport(self.settings.llm_base_url, self.settings.llm_api_key)
+            self._transport = UrllibTransport(self.settings.llm_base_url, self.settings.llm_api_key, self.settings.rpm)
         models = {self.settings.triage_model, self.settings.verifier_model or self.settings.triage_model}
         return LlmBroker(self._transport, models)
 

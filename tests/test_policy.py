@@ -1,4 +1,4 @@
-"""T1.1: verifier disagreement must escalate; exhaustive truth table for auto_close."""
+"""Verifier disagreement must escalate; exhaustive truth table for auto_close."""
 
 from __future__ import annotations
 

@@ -72,10 +72,12 @@ class Settings:
     )
     out_dir: Path = field(default_factory=lambda: Path(os.environ.get("TRIAGE_OUT_DIR", "runs")))
     autoclose_categories: frozenset[str] = field(default_factory=_categories)
+    rpm: float = field(default_factory=lambda: _float("TRIAGE_RPM", 0.0))  # model calls per minute; 0 = unlimited
+    max_tokens: int = field(default_factory=lambda: _int("TRIAGE_MAX_TOKENS", 2048))
     disable_autoclose: bool = field(default_factory=lambda: os.environ.get("TRIAGE_DISABLE_AUTOCLOSE") == "1")
 
     def __post_init__(self) -> None:
-        """B6: reject nonsense values (a threshold of 0 would auto-close any low verdict without confidence)."""
+        """Reject nonsense values (a threshold of 0 would auto-close any low verdict without confidence)."""
         if not 0 < self.confidence_threshold <= 1:
             raise ConfigError(f"TRIAGE_CONF_THRESHOLD must be in (0,1], got {self.confidence_threshold}")
         if self.confidence_threshold < 0.5:
@@ -88,6 +90,10 @@ class Settings:
             raise ConfigError(f"TRIAGE_MAX_RAW_CHARS must be >= TRIAGE_MAX_ALERT_CHARS, got {self.max_raw_chars}")
         if self.call_timeout_s <= 0:
             raise ConfigError(f"TRIAGE_CALL_TIMEOUT must be > 0, got {self.call_timeout_s}")
+        if self.rpm < 0:
+            raise ConfigError(f"TRIAGE_RPM must be >= 0 (0 = unlimited), got {self.rpm}")
+        if not 256 <= self.max_tokens <= 8192:
+            raise ConfigError(f"TRIAGE_MAX_TOKENS must be between 256 and 8192, got {self.max_tokens}")
         if self.checkpoint_every < 1:
             raise ConfigError(f"TRIAGE_CHECKPOINT_EVERY must be >= 1, got {self.checkpoint_every}")
 

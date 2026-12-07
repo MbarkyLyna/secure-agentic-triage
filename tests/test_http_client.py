@@ -1,4 +1,4 @@
-"""B5: HTTP handling of ThinBackend / sinks / models. Local http.server fixtures only (no real network)."""
+"""HTTP handling of ThinBackend / sinks / models. Local http.server fixtures only (no real network)."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def test_default_deadline_is_below_the_worker_timeout() -> None:
     assert isinstance(be, ThinBackend) and be.deadline_s is not None and be.deadline_s <= 110
 
 
-# ---- (d) key leak on redirect (VERIFIED repro, verbatim shape) ----
+# ---- (d) key leak on redirect ----
 
 
 def test_redirect_does_not_forward_authorization() -> None:

@@ -1,4 +1,4 @@
-"""T1.8: interpreter selection never returns a path that cannot run on this OS."""
+"""Interpreter selection never returns a path that cannot run on this OS."""
 
 from __future__ import annotations
 

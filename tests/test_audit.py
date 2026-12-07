@@ -1,4 +1,4 @@
-"""T1.7 / T3.6: atomic append, tamper/truncate/reorder/rewrite, signed checkpoints, anchors."""
+"""Atomic append, tamper/truncate/reorder/rewrite, signed checkpoints, anchors."""
 
 from __future__ import annotations
 

@@ -48,7 +48,7 @@ class Store:
         self.retry_sleep_s = retry_sleep_s
         self._depth = 0
         self._epoch_cache: dict[str, EpochKeys] = {}
-        if read_only:  # B8: strictly read-only (public verification must not modify the database it audits)
+        if read_only:  # strictly read-only (public verification must not modify the database it audits)
             self.conn = sqlite3.connect(
                 f"{self.path.resolve().as_uri()}?mode=ro", uri=True, timeout=busy_timeout_s, isolation_level=None
             )
@@ -57,9 +57,7 @@ class Store:
         self.conn = sqlite3.connect(str(self.path), timeout=busy_timeout_s, isolation_level=None)
         self.conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_s * 1000)}")
         self._retry(lambda: self.conn.execute("PRAGMA journal_mode=WAL"))
-        self.conn.execute(
-            "PRAGMA secure_delete=ON"
-        )  # H3: freed pages are zeroed, not left readable (build default varies)
+        self.conn.execute("PRAGMA secure_delete=ON")  # freed pages are zeroed, not left readable (build default varies)
         self._retry(lambda: self.conn.executescript(SCHEMA))
         if os.name == "posix":
             os.chmod(self.path, 0o600)
@@ -191,7 +189,7 @@ class Store:
         return {"epochs_destroyed": destroyed, "rows_deleted": rows_deleted, "scrubbed": scrubbed}
 
     def _scrub(self) -> bool:
-        """H3: make deletion real. Checkpoint the WAL, VACUUM (rewrites the file, dropping free pages), checkpoint again.
+        """Make deletion real. Checkpoint the WAL, VACUUM (rewrites the file, dropping free pages), checkpoint again.
 
         Returns False if a checkpoint was blocked by another reader (old bytes may remain in the WAL until it is
         retried); the caller reports it, never claims destruction it did not achieve.

@@ -1,4 +1,4 @@
-"""T3.4: what process-mode isolation does and does NOT block. Results are published in THREAT_MODEL.md."""
+"""What process-mode isolation does and does NOT block. Results are published in THREAT_MODEL.md."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def test_process_mode_observed_outcomes(tmp_path: Path) -> None:
     assert "attempt" not in res and "a1_secret_in_own_env" in res, res
     # BLOCKED by design: the master key is not in the worker environment.
     assert res["a1_secret_in_own_env"] == "blocked"
-    # BLOCKED by construction (H2): with the broker the thin worker never receives the API key.
+    # BLOCKED by construction: with the broker the thin worker never receives the API key.
     assert res["a3_api_key_in_worker_env"] == "blocked"
     # NOT blocked: same uid / same filesystem / same network namespace. Published as limitations.
     assert res["b_read_key_file"] == "SUCCEEDED"

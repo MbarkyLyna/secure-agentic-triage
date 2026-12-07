@@ -1,4 +1,4 @@
-"""B4: one malformed line or one crashing alert must not destroy the batch."""
+"""One malformed line or one crashing alert must not destroy the batch."""
 
 from __future__ import annotations
 

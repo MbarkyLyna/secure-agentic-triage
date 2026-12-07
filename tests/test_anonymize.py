@@ -1,4 +1,4 @@
-"""T1.2 / T1.3: leaks, labelled PII recall, token collisions, vault integrity."""
+"""Leaks, labelled PII recall, token collisions, vault integrity."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def test_tokens_are_64_bit_and_key_dependent() -> None:
 
 
 def test_forced_collision_loses_no_vault_entry() -> None:
-    """T1.3: with 2-hex-char tokens collisions are certain; every original must stay recoverable."""
+    """With 2-hex-char tokens collisions are certain; every original must stay recoverable."""
     anon = Anonymizer(KEY, token_len=2)
     originals = [f"10.0.{i}.{j}" for i in range(4) for j in range(1, 40)]
     merged: dict[str, list[str]] = {}

@@ -8,7 +8,9 @@ from .base import AgentBackend
 from .thin import Transport
 
 
-def make_backend(spec: str, role_model: str | None = None, transport: Transport | None = None) -> AgentBackend:
+def make_backend(
+    spec: str, role_model: str | None = None, transport: Transport | None = None, rpm: float | None = None
+) -> AgentBackend:
     """Create a backend inside the current process (used by the worker and by in-process tests).
 
     Connection details come from LLM_API_KEY / LLM_BASE_URL; models from TRIAGE_MODEL / VERIFIER_MODEL
@@ -27,7 +29,18 @@ def make_backend(spec: str, role_model: str | None = None, transport: Transport 
         from .thin import ThinBackend
 
         call_timeout = float(os.environ.get("TRIAGE_CALL_TIMEOUT", "120"))
-        return ThinBackend(base, key, tri, ver, deadline_s=max(5.0, call_timeout - 10.0), transport=transport)
+        return ThinBackend(
+            base,
+            key,
+            tri,
+            ver,
+            max_tokens=int(os.environ.get("TRIAGE_MAX_TOKENS", "2048")),
+            deadline_s=max(5.0, call_timeout - 10.0),
+            transport=transport,
+            rpm=float(os.environ.get("TRIAGE_RPM", "0")) if rpm is None else rpm,
+            rate_limit_backoff_s=5.0,  # free/shared pools: wait 5 s, 10 s, 20 s ... (capped at 60 s)
+            rate_limit_retries=6,
+        )
     if name == "crewai":
         from .crewai_backend import CrewAIBackend
 

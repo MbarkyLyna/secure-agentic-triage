@@ -1,4 +1,4 @@
-"""H2: for the `thin` backend the API key and the network never enter the worker."""
+"""For the `thin` backend the API key and the network never enter the worker."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from secure_triage.config import Settings
 from secure_triage.sandbox.process import SandboxedBackend, worker_env
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_b5_http import GOOD, make_server, reply  # noqa: E402
+from test_http_client import GOOD, make_server, reply  # noqa: E402
 
 KEY = "SUPER-SECRET-API-KEY"
 

@@ -1,4 +1,4 @@
-"""B8: duplicate-id race, empty-alert failure reason, strictly read-only public verification."""
+"""Duplicate-id race, empty-alert failure reason, strictly read-only public verification."""
 
 from __future__ import annotations
 

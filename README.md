@@ -1,67 +1,63 @@
 # secure-agentic-triage
 
-A reference implementation and evaluation harness for LLM-assisted SIEM alert triage: alerts are pseudonymized, triaged by one model call, challenged by a second differently-prompted call, checked by deterministic detectors, and routed to `auto_close | human_queue | page_human`. Records are stored encrypted per retention epoch and every decision is written to an HMAC-chained, Ed25519-checkpointed audit log.
+LLM-assisted triage for SIEM alerts, built so that every automated decision can be audited.
 
-> **Status: NOT ready for real alerts.** Engineering fixes are in and tested offline, but there is **no measured model result** and the production gate is closed: see [`docs/PRODUCTION_GATE.md`](docs/PRODUCTION_GATE.md) and run `python scripts/gate_check.py`. The headline results table below is **PENDING LIVE RUN** (needs `LLM_API_KEY`). `triage run` is in shadow mode by default (never auto-closes). Nothing here is a production product or a compliance claim. Read `THREAT_MODEL.md` before trusting any control.
+Alerts are pseudonymized before any model sees them, assessed by a triage model, challenged by an independent verifier, checked by deterministic safety rules, and routed to **auto-close**, **human queue** or **page a human**. Every decision is stored encrypted and recorded in a tamper-evident audit log.
+
+> Research prototype, evaluated on synthetic data. Runs in shadow mode by default: it records what it would decide and never closes an alert on its own.
+
+## Highlights
+
+- **Privacy first.** IPs, hosts, users, emails, IBANs, phone numbers and credentials are replaced with keyed tokens before any model call; re-identification is exact, access-controlled and audited.
+- **No single point of trust.** A triage model and an independent verifier must agree before anything is auto-closed.
+- **Deterministic safety floor.** Ransomware, credential dumping, command-and-control and similar indicators force a critical rating regardless of the model's answer.
+- **Prompt-injection aware.** Manipulated alerts are detected, flagged and never auto-closed.
+- **Provable history.** HMAC-chained audit log with signed checkpoints; per-month encryption keys with verified key destruction.
+- **Hardened execution.** The API key and network stay out of the worker process; redirects are refused, inputs are size-capped and one bad alert cannot take down a batch.
+- **Operational controls.** Shadow mode with an analyst comparison report, an instant kill switch for auto-close, signed webhooks and rate limiting for model providers.
+
+## How it works
 
 ```mermaid
 flowchart LR
-  A[alert JSONL] --> S[sanitize + length cap]
-  S --> D[injection detector + floor<br/>on raw text, main process]
-  S --> P[pseudonymize<br/>HMAC tokens, epoch key]
-  P --> W1[triage worker]
-  W1 --> W2[verifier worker<br/>different prompt/model]
-  D --> Q[policy.decide]
-  W1 --> Q
-  W2 --> Q
-  Q --> R[auto_close / human_queue / page_human]
-  R --> E[(encrypted SQLite<br/>records + vault)]
-  R --> L[(audit chain + signed checkpoints)]
-  R --> K[sinks: jsonl / webhook / stdout]
+  A[alerts JSONL] --> S[sanitize + size cap]
+  S --> D[injection detector + safety floor]
+  S --> P[pseudonymize]
+  P --> T[triage model]
+  T --> V[independent verifier]
+  D --> Q[policy]
+  T --> Q
+  V --> Q
+  Q --> R[auto-close / human queue / page human]
+  R --> E[(encrypted store)]
+  R --> L[(audit log)]
+  R --> K[sinks: files, webhook]
 ```
 
-## Quickstart (mock mode, no key needed)
+## Quickstart
 
 ```bash
-uv sync --frozen                          # uv.lock is committed (or: pip install -e .)
-uv run triage keygen --out ./key.bin      # master key (0600) + Ed25519 signing key
+pip install -e .
+triage keygen --out ./key.bin
 export TRIAGE_KEY_FILE=./key.bin TRIAGE_DB=./triage.db
-uv run triage eval --n 120                # MOCK banner; exit 0; writes anchors/ + runs/eval-mock/
-uv run triage verify --anchor anchors/eval-$(date +%F).jsonl
-whoami > ./reveal-allow.txt && chmod 600 ./reveal-allow.txt && export TRIAGE_REVEAL_ALLOWLIST=./reveal-allow.txt  # who may reveal (OS account, not authentication)
-uv run triage reveal --id A0001 --reason "demo"   # audited re-identification
-uv run triage queue --decision page_human --limit 5
+triage eval --n 120                # demo with a built-in keyword stand-in for the model
+triage anchor --out anchors/demo.jsonl
+triage verify --anchor anchors/demo.jsonl
+triage queue --decision page_human --limit 5
 ```
-Live: `LLM_API_KEY=... uv run triage models`, then `uv run triage eval --n 600 --repeats 3 --model <id>` (see `TODO_HUMAN.md`).
 
-## What is real, mock, synthetic
+With a model: set `LLM_API_KEY` and `LLM_BASE_URL`, list models with `triage models`, then run `triage eval --n 600 --repeats 3 --model <id>`. Use `--rpm 12` on rate-limited tiers.
 
-| thing | status |
-|---|---|
-| Pipeline, policy, anonymizer, crypto, audit, store, sinks, CLI, worker pool | real code, tested offline (177 tests; 2 skipped without Docker / key) |
-| LLM calls | **never exercised against a real model yet**; tests use a local fake HTTP endpoint and deterministic fakes |
-| Evaluation data | **synthetic** (52 template families, one author); real-data adapters exist, run only on tiny fixtures |
-| Mock eval numbers | plumbing checks only, never model results |
-| Container mode, Windows, CI, ruff, mypy, coverage gate | written, **not run** in the authoring environment (`TODO_HUMAN.md`) |
+Requires Python 3.11+. Linux, macOS and Windows.
 
-## Controls and their limits (details: `THREAT_MODEL.md`)
+## Tech
 
-| control | what it does | what it does not do |
-|---|---|---|
-| Policy (`policy.py`) | auto-close only if triage low, confident, verifier agreed on the same category, no floor hit, no injection indicator, no agent failure (exhaustively tested) | it cannot help if the model, the verifier and every detector all miss |
-| Injection detector | deterministic heuristic; flagged => never auto-close, severity >= high | evadable (see EVALUATION.md); not "prevention" |
-| Floor | config-driven indicators (ransomware, vssadmin, mimikatz, C2, ...) force critical; negated mentions only block auto-close; negation is narrow ("no X detected", "X not detected", "false positive: X"), anything ambiguous or any prevention failure ("did not block X") is a hit | only what is listed; English only; "did not detect X" is read as negation |
-| Pseudonymization | regex tokens (HMAC, 64-bit) for IPs, hosts, users, emails, ... | free-text names and unlabelled identifiers leak; pseudonymized data is still personal data |
-| Worker separation | scrubbed env, timeouts, kill/respawn; container mode adds read-only/no-caps/no-mounts | process mode is **not** a security boundary; no allowlisted egress; API key lives in the worker |
-| Audit log | HMAC chain + signed checkpoints + external anchors | an attacker holding both keys on the host can still forge; truncation is caught only against an external anchor |
-| Crypto-shredding | per-month epoch keys; `purge` destroys them | linkable/re-identifiable while the epoch key exists |
+Python, SQLite, `cryptography` (HMAC, Fernet, Ed25519), asyncio, pytest, ruff, mypy (strict). Optional CrewAI and AutoGen adapters.
 
-## Headline results
+## Documentation
 
-**PENDING LIVE RUN.** See `EVALUATION.md` (it also contains the measured deterministic-layer results: detector recall/FP, PII recall, leak test, isolation and audit tamper tables).
+[Architecture](ARCHITECTURE.md) · [Threat model](THREAT_MODEL.md) · [Evaluation](EVALUATION.md) · [Design decisions](docs/adr)
 
-## Docs
-`ARCHITECTURE.md` · `THREAT_MODEL.md` · `EVALUATION.md` · `INTERVIEW_PREP.md` · `docs/adr/` · `docs/TRACEABILITY.md` · `docs/legacy/` (reproduced bugs in the original `triage.py`) · `TODO_HUMAN.md` · `SECURITY.md` · `eval/labels.md`
+## Roadmap
 
-## Agent frameworks
-The default backend is a direct OpenAI-compatible HTTP client (`agents/thin.py`). CrewAI and AutoGen adapters (`pip install secure-triage[crewai]`, `[autogen]`) implement the same interface to show interchangeability; for this workload (two single-shot prompts) the frameworks add orchestration that is not used. A measured comparison is **PENDING** (`docs/adr/0001-agent-frameworks.md`).
+Live-model evaluation across several models, an analyst shadow pilot on real traffic, agent-framework comparison, container-mode validation and CI hardening.

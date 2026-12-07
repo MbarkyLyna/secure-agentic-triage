@@ -79,6 +79,8 @@ The verifier runs for (a) every would-be `auto_close`, (b) confidence below the 
 | `TRIAGE_AUDIT_SAMPLE`, `TRIAGE_SAMPLE_SEED` | 0.05, 7 | medium-sample rate and seed |
 | `TRIAGE_CALL_TIMEOUT` | 120 | per-call worker timeout (s) |
 | `TRIAGE_MAX_ALERT_CHARS` | 8000 | cap sent to the model |
+| `TRIAGE_RPM` | 0 | max model calls per minute across all workers (client-side limiter in the parent); 0 = unlimited; free tiers: try 12 |
+| `TRIAGE_MAX_TOKENS` | 2048 | output token limit per call (256..8192); reasoning models may need more |
 | `TRIAGE_MAX_RAW_CHARS` | 2000000 | hard cap before any processing; above it the alert is cut, `oversize_input` + `truncated_input` are added, never auto-close |
 | `TRIAGE_CHECKPOINT_EVERY` | 100 | signed checkpoint cadence |
 | `TRIAGE_FLOOR_CONFIG`, `TRIAGE_FLOOR_IOC` | packaged `floor.toml`, none | floor indicators / IOC list |
@@ -103,7 +105,7 @@ Register it by adding it to the `MultiSink` list in `cli._build_sink`. A failing
 `0` clean; `2` configuration/key/store error (fatal); `3` the run finished but at least one input line was rejected or one alert hit a per-alert error (see the summary JSON `rejected` / `errors`). `StoreError` stays fatal: if a decision cannot be persisted nothing is trusted.
 
 
-## HTTP rules (B5)
+## HTTP rules
 
 All outbound HTTP (LLM, webhook, `triage models`) goes through `netutil.py`: https only (http only for loopback; anything else is a `ConfigError`, exit 2),
 redirects are refused (urllib would forward `Authorization`), responses are capped at 2 MiB. `ThinBackend` retries only timeouts, connection errors and
@@ -115,15 +117,18 @@ and downgrades `response_format` per call only (never stored on the instance).
 
 * **Shadow mode is the default for `triage run`.** Decisions, vault and audit are recorded with `shadow: true` and `would_have_decided`; an `auto_close` is replaced by `human_queue` (reason `shadow_mode`); sinks emit nothing. `--no-shadow` additionally requires `TRIAGE_ENABLE_AUTOCLOSE=1`. `triage shadow-report --analyst-file f.jsonl` compares the model's would-be decision with the analysts' and writes `results/shadow-report.json` (the dangerous cell is `model_closed_analyst_escalated`).
 * **Kill switch:** `TRIAGE_DISABLE_AUTOCLOSE=1` removes `auto_close` from the possible outcomes (reason `autoclose_disabled`); pages are never downgraded.
-* **Category-aware auto-close (H1):** only `TRIAGE_AUTOCLOSE_CATEGORIES` (default `benign,reconnaissance,brute_force,policy_violation`) can auto-close; anything else gets `category_not_autoclosable`.
-* **Config validation (B6):** out-of-range or non-numeric values raise `ConfigError` (message names the variable and value, exit 2); a confidence threshold below 0.5 warns.
+* **Category-aware auto-close:** only `TRIAGE_AUTOCLOSE_CATEGORIES` (default `benign,reconnaissance,brute_force,policy_violation`) can auto-close; anything else gets `category_not_autoclosable`.
+* **Config validation:** out-of-range or non-numeric values raise `ConfigError` (message names the variable and value, exit 2); a confidence threshold below 0.5 warns.
 * **`reveal` access control:** `TRIAGE_REVEAL_ALLOWLIST` names a 0600 file (owned by the caller) with one OS username per line; the OS user must be listed. Refusals are audited as `reveal_denied`; granted reveals record `os_user`. This is access control by OS account, not authentication. On Windows only the user-name check applies (the 0600/owner checks are POSIX); restrict the allowlist file with `icacls FILE /inheritance:r /grant:r %USERNAME%:F`. If the OS user cannot be determined, `reveal` is refused.
 
-## Pseudonymization order and the vault (B3, B7)
+## Pseudonymization order and the vault
 
 The full (raw-capped) text is anonymized first; the anonymized text is then cut at the last whitespace at or before `TRIAGE_MAX_ALERT_CHARS` and never inside a `<KIND_hex>` token. Only vault entries that survive in the kept text are stored. Vault v2 is `{"v": 2, "map": {token: [original of every occurrence, in order]}}` so `reveal` restores the text exactly (tokens are case-folded for correlation, originals are not). v1 vaults (distinct forms, first form wins) are still read unchanged.
 
 
-## Sinks (H4)
+## Sinks
 
 `JsonlSink` creates its directory `0700` and files `0600` (POSIX; on Windows restrict the directory with NTFS ACLs, the bits are not enforced). Webhooks POST with `X-Triage-Timestamp` (unix seconds) and `X-Triage-Signature: sha256=HMAC(secret, timestamp + "." + body)`. A receiver must (1) recompute the HMAC over the received timestamp and raw body and compare in constant time, (2) reject the request if `abs(now - timestamp) > 300 s`, and (3) optionally remember recent signatures to reject exact replays inside that window. Each retry is re-signed with a fresh timestamp.
+
+
+For rate-limited providers `ThinBackend` waits 5 s, 10 s, 20 s ... (capped at 60 s, up to 6 retries, bounded by the per-call deadline) after a 429, `--rpm`/`TRIAGE_RPM` spaces calls up front, and `eval` prints the provider's status and message when preflight fails or a run is refused.

@@ -1,4 +1,4 @@
-"""T0.4: in-process CLI tests (every subcommand) and worker protocol tests, so coverage is measured, not subprocess-blind."""
+"""In-process CLI tests (every subcommand) and worker protocol tests, so coverage is measured, not subprocess-blind."""
 
 from __future__ import annotations
 

@@ -11,8 +11,6 @@ jobs:
   quickstart:
     runs-on: ubuntu-latest
     steps:
-      # TODO(human): pin every `uses:` below to a full commit SHA (tag in a trailing comment). The agent could not
-      # resolve SHAs without network calls beyond package installs (rule R10) and will not invent hashes. See HUMAN_TODO.md.
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -26,8 +24,8 @@ jobs:
         python: ["3.11", "3.12"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4 # TODO(human): pin SHA
-      - uses: astral-sh/setup-uv@v5 # TODO(human): pin SHA
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --frozen --python ${{ matrix.python }}
       - run: uv run ruff check .

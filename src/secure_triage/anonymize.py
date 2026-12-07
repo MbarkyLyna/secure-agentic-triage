@@ -102,7 +102,7 @@ RULES: list[Rule] = [
     Rule(
         "HOST", _c(r"\b(?:srv|server|wks|ws|db|dc|app|web|sql|fs|mail|vpn|fw|lt|pc|laptop|desktop|vm|node)[-_][\w-]+\b")
     ),
-    # B2: anchored start + bounded labels; the unanchored form rescanned the dotted chain from every start (quadratic)
+    # anchored start + bounded labels; the unanchored form rescanned the dotted chain from every start (quadratic)
     Rule("HOST", _c(r"(?<![\w.-])[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,10}\.(?:corp|local|lan|internal|intra|ad)\b")),
 ]
 
@@ -124,7 +124,7 @@ class Anonymizer:
         self._key = pseudonym_key
         self._len = token_len
         self._owner: dict[str, tuple[str, str]] = {}
-        self._lock = threading.Lock()  # assess() runs the anonymizer in worker threads (B2.3)
+        self._lock = threading.Lock()  # assess() runs the anonymizer in worker threads
         self._ner = _load_ner() if ner else None
 
     def _token(self, kind: str, value: str) -> str:
@@ -162,7 +162,7 @@ class Anonymizer:
         if self._ner is not None:
             for s, e, kind in self._ner(text):
                 candidates.append((len(RULES), s, e, kind))
-        # B2: chosen spans are disjoint, so only the neighbours at the insertion point can overlap (O(n log n)).
+        # chosen spans are disjoint, so only the neighbours at the insertion point can overlap (O(n log n)).
         starts: list[int] = []
         ends: list[int] = []
         kinds: list[str] = []
@@ -179,7 +179,7 @@ class Anonymizer:
     def anonymize(self, text: str) -> tuple[str, dict[str, list[str]]]:
         """Return (anonymized text, vault: token -> the original of EVERY occurrence, in order of appearance).
 
-        B7: tokens are case-folded (so correlation works), but the vault keeps each occurrence's own surface form so
+        Tokens are case-folded (so correlation works), but the vault keeps each occurrence's own surface form so
         `deanonymize` restores the text exactly.
         """
         out: list[str] = []
@@ -199,7 +199,7 @@ TOKEN_RE = re.compile(r"<[A-Z0-9]+_[0-9a-f]+>")
 
 
 def deanonymize(text: str, vault: dict[str, list[str]]) -> str:
-    """Restore the text exactly: the n-th occurrence of a token gets the n-th recorded original (vault v2, B7)."""
+    """Restore the text exactly: the n-th occurrence of a token gets the n-th recorded original (vault v2)."""
     seen: dict[str, int] = {}
 
     def back(m: re.Match[str]) -> str:
@@ -220,7 +220,7 @@ def deanonymize_v1(text: str, vault: dict[str, list[str]]) -> str:
 
 
 def truncate_anonymized(anon: str, vault: dict[str, list[str]], cap: int) -> tuple[str, dict[str, list[str]], bool]:
-    """B3: cut AFTER pseudonymization, at the last whitespace at or before `cap`, never inside a `<KIND_hex>` token.
+    """Cut AFTER pseudonymization, at the last whitespace at or before `cap`, never inside a `<KIND_hex>` token.
 
     Returns (kept text, vault restricted to the occurrences that survive, truncated?).
     """

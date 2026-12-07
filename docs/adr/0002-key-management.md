@@ -15,7 +15,7 @@ Status: accepted.
 * Backups taken before a purge still contain the old wrapped keys and blobs.
 * No key rotation, escrow, or HSM support. The audit MAC key is derived from the master key, so a master-key holder can recompute the audit chain (ADR 0003).
 
-## Addendum (H3): what purge proves, and the stronger option
+## Addendum: what purge proves, and the stronger option
 
 `triage purge` now checkpoints the WAL, vacuums, and runs with `secure_delete=ON`; `tests/test_h3_purge_destroys.py` scans the raw `.db` and `-wal` bytes and finds neither the destroyed ciphertext nor the wrapped epoch secret. That is all it proves. Shredding is only as strong as master-key custody plus backup policy: any copy of the database made before the purge (backup, snapshot, replica) still holds the wrapped secret, and the long-lived master key unwraps it. The test does not cover filesystem snapshots or SSD wear levelling.
 

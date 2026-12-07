@@ -1,4 +1,4 @@
-"""B2: anonymizer/detectors must scale roughly linearly on hostile inputs. Asserts growth, not absolute CI speed."""
+"""Anonymizer/detectors must scale roughly linearly on hostile inputs. Asserts growth, not absolute CI speed."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""T3.1 detector precision/recall and T3.2 floor v2."""
+"""Detector precision/recall and the indicator floor."""
 
 from __future__ import annotations
 

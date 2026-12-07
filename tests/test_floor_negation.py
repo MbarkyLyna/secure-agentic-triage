@@ -1,4 +1,4 @@
-"""B1: floor negation must not downgrade real attacks; c2 must not fire on ticket numbers / cell refs. Fixtures are v2 (R5)."""
+"""Floor negation must not downgrade real attacks; c2 must not fire on ticket numbers / cell refs."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def _lines(name: str) -> list[str]:
     return [ln for ln in (FIX / name).read_text(encoding="utf-8").splitlines() if ln.strip()]
 
 
-def test_b1_repro_edr_did_not_block_mimikatz() -> None:
+def test_repro_edr_did_not_block_mimikatz() -> None:
     r = FLOOR.evaluate("EDR did not block mimikatz.exe execution on host")
     assert r.hits == ["credential_dump"]  # was: hits == [], negated == ["credential_dump"]
 

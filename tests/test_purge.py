@@ -1,4 +1,4 @@
-"""H3: purge must destroy bytes on disk (free pages and WAL included), not just delete rows."""
+"""Purge must destroy bytes on disk (free pages and WAL included), not just delete rows."""
 
 from __future__ import annotations
 
