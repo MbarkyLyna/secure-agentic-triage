@@ -52,7 +52,8 @@ Requires Python 3.11+. Linux, macOS and Windows.
 
 ## Tech
 
-Python, SQLite, `cryptography` (HMAC, Fernet, Ed25519), asyncio, pytest, ruff, mypy (strict). Optional CrewAI and AutoGen adapters.
+Python, SQLite, `cryptography` (HMAC, Fernet, Ed25519), asyncio, pytest, ruff, mypy (strict). 
+Currently benchmarking the native Python orchestration against agent-based approaches (CrewAI and AutoGen) to determine whether multi-agent frameworks provide measurable improvements in accuracy, reliability, and performance. A detailed evaluation benchmark and comparative results will be published shortly.
 
 ## Documentation
 
